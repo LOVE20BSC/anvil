@@ -499,7 +499,7 @@
             "internalType": "uint256"
           },
           {
-            "name": "govVotesAdded",
+            "name": "govPowerAdded",
             "type": "uint256",
             "internalType": "uint256"
           }
@@ -610,7 +610,7 @@
             "internalType": "uint256"
           },
           {
-            "name": "govVotesAdded",
+            "name": "govPowerAdded",
             "type": "uint256",
             "internalType": "uint256"
           }
@@ -663,7 +663,7 @@
     ],
     "outputs": [
       {
-        "name": "govVotesAdded",
+        "name": "govPowerAdded",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -724,7 +724,7 @@
     ],
     "outputs": [
       {
-        "name": "govVotesAdded",
+        "name": "govPowerAdded",
         "type": "uint256",
         "internalType": "uint256"
       },

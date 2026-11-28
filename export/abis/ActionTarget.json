@@ -173,12 +173,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -350,12 +350,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -413,12 +413,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -462,12 +462,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -496,9 +496,9 @@
         "internalType": "uint256"
       },
       {
-        "name": "targetData",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
+        "name": "creationData",
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -514,6 +514,11 @@
         "internalType": "address"
       },
       {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "proposalId",
         "type": "uint256",
         "internalType": "uint256"
@@ -524,9 +529,9 @@
         "internalType": "uint256"
       },
       {
-        "name": "targetData",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
+        "name": "submitData",
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -562,9 +567,9 @@
         "internalType": "uint256"
       },
       {
-        "name": "targetData",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
+        "name": "voteData",
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -824,6 +829,22 @@
   },
   {
     "type": "error",
+    "name": "CreationDataTooShort",
+    "inputs": [
+      {
+        "name": "length",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minLength",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ExecutorHandshakeFailed",
     "inputs": [
       {
@@ -862,22 +883,6 @@
   },
   {
     "type": "error",
-    "name": "InsufficientTargetDataItems",
-    "inputs": [
-      {
-        "name": "count",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "minCount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "InvalidKeyOrder",
     "inputs": [
       {
@@ -887,22 +892,6 @@
       },
       {
         "name": "lastKey",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "InvalidTargetDataShape",
-    "inputs": [
-      {
-        "name": "index",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "length",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -996,22 +985,6 @@
         "name": "currentRound",
         "type": "uint256",
         "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "TargetDataExecutorMismatch",
-    "inputs": [
-      {
-        "name": "expected",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "actual",
-        "type": "address",
-        "internalType": "address"
       }
     ]
   },

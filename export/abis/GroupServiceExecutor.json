@@ -142,10 +142,177 @@
   },
   {
     "type": "function",
+    "name": "actionIdsByGroupIdByRecipientId",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "actionIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "actionIdsWithProviderRewardByGroupIdByProviderId",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "actionIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "actionIdsWithRecipientRewardByGroupIdByRecipientId",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "actionIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "actionIdsWithRecipients",
     "inputs": [
       {
-        "name": "sourceTokenAddress",
+        "name": "tokenAddress",
         "type": "address",
         "internalType": "address"
       },
@@ -267,60 +434,6 @@
   },
   {
     "type": "function",
-    "name": "distribution",
-    "inputs": [
-      {
-        "name": "sourceTokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "sourceActionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "groupId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "groupReward",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "recipientIds",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      },
-      {
-        "name": "ratios",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      },
-      {
-        "name": "amounts",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      },
-      {
-        "name": "ownerAmount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "exit",
     "inputs": [
       {
@@ -360,6 +473,241 @@
     "outputs": [
       {
         "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "groupIdsByRecipientId",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "groupIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "groupIdsWithProviderRewardByProviderId",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "groupIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "groupIdsWithRecipientRewardByRecipientId",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "groupIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "groupOwnerReward",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "pendingAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mintedAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum MemberRewardStatus"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "groupOwnerRewardBudget",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "ownerBudgetAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "ownerBudgetAmountBeforeCap",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -423,12 +771,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -452,12 +800,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -486,12 +834,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -503,22 +851,183 @@
     ],
     "outputs": [
       {
-        "name": "mintAmount",
+        "name": "pendingAmount",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "burnAmount",
+        "name": "mintedAmount",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "minted",
-        "type": "bool",
-        "internalType": "bool"
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum MemberRewardStatus"
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "memberRewardDetail",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "memberId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "verifierRewardSummary",
+        "type": "tuple",
+        "internalType": "struct MemberRewardSummary",
+        "components": [
+          {
+            "name": "pendingAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "mintedAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum MemberRewardStatus"
+          }
+        ]
+      },
+      {
+        "name": "groupOwnerRewardSummary",
+        "type": "tuple",
+        "internalType": "struct MemberRewardSummary",
+        "components": [
+          {
+            "name": "pendingAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "mintedAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum MemberRewardStatus"
+          }
+        ]
+      },
+      {
+        "name": "recipientRewardSummary",
+        "type": "tuple",
+        "internalType": "struct MemberRewardSummary",
+        "components": [
+          {
+            "name": "pendingAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "mintedAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum MemberRewardStatus"
+          }
+        ]
+      },
+      {
+        "name": "providerRewardSummary",
+        "type": "tuple",
+        "internalType": "struct MemberRewardSummary",
+        "components": [
+          {
+            "name": "pendingAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "mintedAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum MemberRewardStatus"
+          }
+        ]
+      },
+      {
+        "name": "ownerBudgetAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "ownerBudgetAmountBeforeCap",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "mintGroupOwnerReward",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "mintAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -530,12 +1039,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -548,11 +1057,6 @@
     "outputs": [
       {
         "name": "mintAmount",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "burnAmount",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -569,12 +1073,12 @@
         "internalType": "address"
       },
       {
-        "name": "actionIds",
+        "name": "rounds",
         "type": "uint256[]",
         "internalType": "uint256[]"
       },
       {
-        "name": "rounds",
+        "name": "actionIds",
         "type": "uint256[]",
         "internalType": "uint256[]"
       },
@@ -589,107 +1093,13 @@
         "name": "mintAmounts",
         "type": "uint256[]",
         "internalType": "uint256[]"
-      },
-      {
-        "name": "burnAmounts",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
       }
     ],
     "stateMutability": "nonpayable"
   },
   {
     "type": "function",
-    "name": "onProposalCreated",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "serviceActionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "targetData",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onProposalSubmitted",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "proposalId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "submitterId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "targetData",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "onProposalVoted",
-    "inputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "targetData",
-        "type": "bytes[]",
-        "internalType": "bytes[]"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "publicVerifierRatio",
+    "name": "mintProviderReward",
     "inputs": [
       {
         "name": "serviceTokenAddress",
@@ -697,28 +1107,48 @@
         "internalType": "address"
       },
       {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
         "type": "uint256",
         "internalType": "uint256"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "mintAmount",
         "type": "uint256",
         "internalType": "uint256"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
-    "name": "recipients",
+    "name": "mintProviderRewardBySourceActionIdByGroupId",
     "inputs": [
       {
-        "name": "sourceTokenAddress",
+        "name": "serviceTokenAddress",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
       },
       {
         "name": "sourceActionId",
@@ -731,33 +1161,101 @@
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "providerId",
         "type": "uint256",
         "internalType": "uint256"
       }
     ],
     "outputs": [
       {
-        "name": "recipientIds",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      },
-      {
-        "name": "ratios",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      },
-      {
-        "name": "remarks",
-        "type": "string[]",
-        "internalType": "string[]"
+        "name": "mintAmount",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
-    "name": "rewardByRecipientId",
+    "name": "mintProviderRewards",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "sourceActionIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "groupIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "mintAmounts",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "mintRecipientReward",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "mintAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "mintRecipientRewardBySourceActionIdByGroupId",
     "inputs": [
       {
         "name": "serviceTokenAddress",
@@ -792,6 +1290,202 @@
     ],
     "outputs": [
       {
+        "name": "mintAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "mintRecipientRewards",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "sourceActionIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "groupIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "mintAmounts",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "mintVerifierReward",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "verifierId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "mintAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "onProposalCreated",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "proposalId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "creationData",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "onProposalSubmitted",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proposalId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "submitterId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "submitData",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "onProposalVoted",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proposalId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "voterId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "voteAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "voteData",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "providerIncentiveRatio",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
@@ -801,7 +1495,51 @@
   },
   {
     "type": "function",
-    "name": "rewardDistribution",
+    "name": "providerReward",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "pendingAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mintedAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum MemberRewardStatus"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "providerRewardBySourceActionIdByGroupId",
     "inputs": [
       {
         "name": "serviceTokenAddress",
@@ -827,6 +1565,206 @@
         "name": "groupId",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "rewardAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "isMinted",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "publicVerifierRatio",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "recipientRatio",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "actionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "ratio",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "recipientReward",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "pendingAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mintedAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum MemberRewardStatus"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "recipientRewardBySourceActionIdByGroupId",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "sourceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "rewardAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "isMinted",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "recipients",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "actionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "outputs": [
@@ -841,73 +1779,9 @@
         "internalType": "uint256[]"
       },
       {
-        "name": "amounts",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      },
-      {
-        "name": "ownerAmount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "serviceRewardByMemberId",
-    "inputs": [
-      {
-        "name": "serviceTokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "serviceActionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "memberId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "verifierReward",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "ownerReward",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "ownerBurned",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "ownerDistributed",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "ownerRemaining",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "claimed",
-        "type": "bool",
-        "internalType": "bool"
+        "name": "remarks",
+        "type": "string[]",
+        "internalType": "string[]"
       }
     ],
     "stateMutability": "view"
@@ -917,12 +1791,12 @@
     "name": "setRecipients",
     "inputs": [
       {
-        "name": "sourceTokenAddress",
+        "name": "tokenAddress",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "sourceActionId",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -952,10 +1826,10 @@
   },
   {
     "type": "function",
-    "name": "totalGroupActionReward",
+    "name": "verifierReward",
     "inputs": [
       {
-        "name": "sourceTokenAddress",
+        "name": "serviceTokenAddress",
         "type": "address",
         "internalType": "address"
       },
@@ -963,13 +1837,33 @@
         "name": "round",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "verifierId",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "pendingAmount",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "mintedAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum MemberRewardStatus"
       }
     ],
     "stateMutability": "view"
@@ -1010,6 +1904,61 @@
       },
       {
         "name": "burnAmount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ProviderPaid",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "sourceTokenAddress",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      },
+      {
+        "name": "sourceActionId",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "amount",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -1172,6 +2121,12 @@
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
+      },
+      {
+        "name": "providerIncentiveRatio",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
       }
     ],
     "anonymous": false
@@ -1240,6 +2195,43 @@
   },
   {
     "type": "event",
+    "name": "ServiceOwnerRewardBurned",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "ServiceRewardsDistributed",
     "inputs": [
       {
@@ -1280,18 +2272,6 @@
       },
       {
         "name": "ownerReward",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "ownerBurned",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "ownerDistributed",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -1419,15 +2399,31 @@
   },
   {
     "type": "error",
-    "name": "InsufficientTargetDataItems",
+    "name": "InvalidCreationDataEncoding",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidCreationDataLength",
     "inputs": [
       {
-        "name": "count",
+        "name": "length",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "minCount",
+        "name": "expectedLength",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InvalidProviderIncentiveRatio",
+    "inputs": [
+      {
+        "name": "ratio",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1439,22 +2435,6 @@
     "inputs": [
       {
         "name": "value",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "InvalidTargetDataShape",
-    "inputs": [
-      {
-        "name": "index",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "length",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1553,12 +2533,17 @@
   },
   {
     "type": "error",
-    "name": "NotQualified",
+    "name": "ProviderRewardAlreadyMinted",
     "inputs": [
       {
-        "name": "actionTokenAddress",
+        "name": "serviceTokenAddress",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
       },
       {
         "name": "round",
@@ -1566,7 +2551,17 @@
         "internalType": "uint256"
       },
       {
-        "name": "memberId",
+        "name": "sourceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1637,6 +2632,42 @@
   },
   {
     "type": "error",
+    "name": "RecipientRewardAlreadyMinted",
+    "inputs": [
+      {
+        "name": "serviceTokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "serviceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "sourceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
   },
@@ -1682,6 +2713,22 @@
       },
       {
         "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "RewardArraysLengthMismatch",
+    "inputs": [
+      {
+        "name": "sourceActionIdsLength",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupIdsLength",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1737,12 +2784,17 @@
   },
   {
     "type": "error",
-    "name": "SafeERC20FailedOperation",
+    "name": "TooManyMemberRewardActions",
     "inputs": [
       {
-        "name": "token",
-        "type": "address",
-        "internalType": "address"
+        "name": "actual",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -1764,19 +2816,24 @@
   },
   {
     "type": "error",
-    "name": "TooManyTargetDataItems",
+    "name": "TooManyRewards",
     "inputs": [
       {
-        "name": "count",
+        "name": "actual",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "maxCount",
+        "name": "limit",
         "type": "uint256",
         "internalType": "uint256"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "UnexpectedVoteData",
+    "inputs": []
   },
   {
     "type": "error",
@@ -1843,8 +2900,61 @@
   },
   {
     "type": "error",
+    "name": "ZeroOwnerRewardRemaining",
+    "inputs": [
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ZeroProviderReward",
+    "inputs": [
+      {
+        "name": "sourceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "providerId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ZeroRecipientRatio",
     "inputs": [
+      {
+        "name": "recipientId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ZeroRecipientReward",
+    "inputs": [
+      {
+        "name": "sourceActionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
       {
         "name": "recipientId",
         "type": "uint256",

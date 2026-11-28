@@ -27,33 +27,20 @@
   },
   {
     "type": "function",
+    "name": "MAX_CREATION_DATA_BYTES",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MAX_DETAILS_LENGTH",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "MAX_TARGET_DATA_BYTES",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "MAX_TARGET_DATA_COUNT",
     "inputs": [],
     "outputs": [
       {
@@ -309,6 +296,99 @@
   },
   {
     "type": "function",
+    "name": "proposalIdsByAuthorByTarget",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "author",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "target",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "proposalIdList",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "proposalIdsByTarget",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "target",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "proposalIdList",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "proposalInfosByProposalIds",
     "inputs": [
       {
@@ -376,9 +456,9 @@
                 "internalType": "enum TargetMode"
               },
               {
-                "name": "targetData",
-                "type": "bytes[]",
-                "internalType": "bytes[]"
+                "name": "creationData",
+                "type": "bytes",
+                "internalType": "bytes"
               }
             ]
           }
@@ -434,6 +514,11 @@
         "name": "proposalId",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "submitData",
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -452,6 +537,67 @@
         "name": "round",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "submitInfoList",
+        "type": "tuple[]",
+        "internalType": "struct SubmitInfo[]",
+        "components": [
+          {
+            "name": "submitterId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "proposalId",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "submitInfosByTarget",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "target",
+        "type": "address",
+        "internalType": "address"
       },
       {
         "name": "offset",
@@ -535,11 +681,16 @@
             "internalType": "enum TargetMode"
           },
           {
-            "name": "targetData",
-            "type": "bytes[]",
-            "internalType": "bytes[]"
+            "name": "creationData",
+            "type": "bytes",
+            "internalType": "bytes"
           }
         ]
+      },
+      {
+        "name": "submitData",
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "outputs": [
@@ -615,10 +766,10 @@
         "internalType": "enum TargetMode"
       },
       {
-        "name": "targetData",
-        "type": "bytes[]",
+        "name": "creationData",
+        "type": "bytes",
         "indexed": false,
-        "internalType": "bytes[]"
+        "internalType": "bytes"
       },
       {
         "name": "title",
@@ -679,6 +830,22 @@
   },
   {
     "type": "error",
+    "name": "CreationDataTooLarge",
+    "inputs": [
+      {
+        "name": "length",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "maxLength",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "DetailsTooLong",
     "inputs": [
       {
@@ -695,7 +862,7 @@
   },
   {
     "type": "error",
-    "name": "InsufficientSubmitPower",
+    "name": "InsufficientGovPower",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -708,12 +875,12 @@
         "internalType": "uint256"
       },
       {
-        "name": "validVotes",
+        "name": "required",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "requiredVotes",
+        "name": "available",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -737,17 +904,6 @@
         "name": "memberId",
         "type": "uint256",
         "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "NoGovVotes",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
       }
     ]
   },
@@ -822,38 +978,6 @@
   },
   {
     "type": "error",
-    "name": "TargetDataTooLarge",
-    "inputs": [
-      {
-        "name": "totalLength",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "maxLength",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "TargetDataTooMany",
-    "inputs": [
-      {
-        "name": "count",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "maxCount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "TitleEmpty",
     "inputs": []
   },
@@ -877,5 +1001,16 @@
     "type": "error",
     "name": "ZeroTargetAddress",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroTotalGovPower",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
   }
 ]

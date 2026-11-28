@@ -151,7 +151,30 @@
   },
   {
     "type": "function",
-    "name": "eligibleProposalVoteAmount",
+    "name": "burnProposalReward",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proposalId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "burnUnusedBoostReward",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -164,14 +187,8 @@
         "internalType": "uint256"
       }
     ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -252,30 +269,6 @@
       },
       {
         "name": "proposalId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "isRewardPrepared",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -427,24 +420,6 @@
   },
   {
     "type": "function",
-    "name": "prepareRewardIfNeeded",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
     "name": "proposalReward",
     "inputs": [
       {
@@ -469,7 +444,7 @@
   },
   {
     "type": "function",
-    "name": "proposalRewardByProposalId",
+    "name": "proposalRewardSettlement",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -494,9 +469,9 @@
         "internalType": "uint256"
       },
       {
-        "name": "minted",
-        "type": "bool",
-        "internalType": "bool"
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum ProposalRewardStatus"
       }
     ],
     "stateMutability": "view"
@@ -659,6 +634,43 @@
   },
   {
     "type": "event",
+    "name": "ProposalRewardBurned",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "proposalId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "totalRewardBurned",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "ProposalRewardMinted",
     "inputs": [
       {
@@ -739,55 +751,6 @@
   },
   {
     "type": "event",
-    "name": "RewardPrepared",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "govReward",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "proposalReward",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "eligibleProposalVoteAmount",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "totalRewardReserved",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "totalRewardBurned",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
     "name": "RoundRewardReserved",
     "inputs": [
       {
@@ -810,6 +773,12 @@
       },
       {
         "name": "proposalReward",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "totalRewardReserved",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -976,6 +945,27 @@
       },
       {
         "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ProposalRewardAlreadyBurned",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proposalId",
         "type": "uint256",
         "internalType": "uint256"
       }
