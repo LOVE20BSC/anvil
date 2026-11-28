@@ -6,17 +6,17 @@
 # inputs (sources and ../dex/build artifacts) and no command in this file runs inside them.
 #
 #   preflight    tool + sibling + artifact checks, no chain interaction
-#   fixture      (re)generate fixtures/airdrop/anvil31337_dev.json
+#   fixture      (re)generate the selected chain's airdrop snapshot
 #   anvil        start anvil with params/anvil31337_dev/network.params, or reuse a healthy one
 #   stop         stop the anvil started by this repo (pid file in .anvil/, or .anvil/<port>/ for
 #                a non-default port; 8545 stays in the historical flat layout)
 #   fresh        assert deployer nonce 0 + no Multicall3 (bootstrap also requires block 0)
 #   multicall3   deploy Multicall3 at its canonical address from the upstream pre-signed tx
-#   libraries    deploy the four action libraries (link targets for the executors)
+#   libraries    deploy the selected Action source's linked libraries
 #   deploy       deploy WETH + UniswapV2 + core (with its AirdropDistributor) + action + group-chat
 #   seed         advance to the genesis claim round, then seed identities/liquidity/ETH
-#   export       build export/deployments/anvil31337_dev.json + export/abis/*.json
-#   verify       cast-level assertions over every exported address (writes export/VERIFIED.md)
+#   export       build the selected chain's deployment JSON and ABIs
+#   verify       cast-level assertions over every exported address (writes its VERIFIED.md)
 #   bootstrap    preflight -> fixture -> build -> anvil -> fresh -> multicall3 -> libraries ->
 #                deploy -> seed -> export -> verify -> interval mining
 #
@@ -41,18 +41,9 @@ cd "$ROOT"
 
 PROFILE="${PROFILE:-anvil31337_dev}"
 PARAMS_DIR="$ROOT/params/$PROFILE"
-OUT_DIR="$ROOT/export"
-DEPLOYMENTS_DIR="$OUT_DIR/deployments"
-ABIS_DIR="$OUT_DIR/abis"
-# Runtime state (pid file, logs) is per port. The default port 8545 is the developer's canonical
-# "human" chain and keeps the historical flat `.anvil/` layout, so an anvil that is already running
-# from an older checkout keeps its pid file working. Every other port gets its own `.anvil/<port>/`
-# namespace: `make stop PORT=8555` / `make clean PORT=8555` then only ever touch the 8555 chain, and
-# the frontend e2e suite can run its own bootstrap while the developer's 8545 chain keeps running.
+# The canonical chain keeps the historical paths, including the pid file for nodes already running
+# from an older checkout. Every other port puts its build, deployment and export in .anvil/<port>/.
 DEFAULT_ANVIL_PORT=8545
-ANVIL_DIR="$ROOT/.anvil"
-ANVIL_PID_FILE="$ANVIL_DIR/anvil.pid"
-ANVIL_LOG="$ANVIL_DIR/anvil.log"
 
 # shellcheck source=script/lib/params.sh
 source "$ROOT/script/lib/params.sh"
@@ -97,39 +88,32 @@ load_params() {
         # The dex creation bytecode comes from the gitignored ../dex/build: the pinned copy is the
         # hard-link snapshot `make pin` took next to the pinned dex worktree.
         export DEX_ARTIFACT_ROOT="$SIBLINGS_PREFIX/dex/build"
-        # export.py's ABI pass reads the published UniswapV2 artifacts from the same place.
-        export DEX_BUILD="$ROOT/$SIBLINGS_PREFIX/dex/build"
-        # export.py otherwise reads each sibling's own out/ for the core/action/group-chat ABIs. That
-        # directory is a build of the LIVE checkout - precisely the tree a pin is supposed to ignore -
-        # so in pinned mode read this project's own out/ instead: it is the compilation of the pinned
-        # tree (same artifact layout; source-unit names differ, ABI arrays do not care). Without this
-        # the address book would be pinned but export/abis/*.json would describe the mid-change
-        # sibling, i.e. the frontend would call the pinned bytecode with a different ABI.
-        export CORE_OUT="$ROOT/out"
-        export ACTION_OUT="$ROOT/out"
-        export GROUP_CHAT_OUT="$ROOT/out"
     fi
     export SIBLINGS_PREFIX
 
-    # Derived, deliberately not file keys (see network.params).
+    if ! [[ "$ANVIL_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$ANVIL_PORT" -gt 65535 ]; then
+        die "ANVIL_PORT must be between 1 and 65535 (got '${ANVIL_PORT}')"
+    fi
     export RPC_URL="http://${ANVIL_HOST}:${ANVIL_PORT}"
-    # Pick this port's runtime namespace (see DEFAULT_ANVIL_PORT at the top). Recomputed on every
-    # load_params call because ANVIL_PORT can come from the file or from a `PORT=`/`ANVIL_PORT=`
-    # override; 8545 keeps the flat `.anvil/` layout for backwards compatibility.
     if [ "$ANVIL_PORT" = "$DEFAULT_ANVIL_PORT" ]; then
         ANVIL_DIR="$ROOT/.anvil"
+        EXPORT_DIR="$ROOT/export"
     else
         ANVIL_DIR="$ROOT/.anvil/$ANVIL_PORT"
+        EXPORT_DIR="$ANVIL_DIR/export"
+        AIRDROP_SNAPSHOT_FILE="${ANVIL_DIR#"$ROOT"/}/${PROFILE}.airdrop.json"
+        export FOUNDRY_OUT="$ANVIL_DIR/out"
+        export FOUNDRY_CACHE_PATH="$ANVIL_DIR/cache"
+        export FOUNDRY_BROADCAST="$ANVIL_DIR/broadcast"
     fi
+    DEPLOYMENTS_DIR="$EXPORT_DIR/deployments"
     ANVIL_PID_FILE="$ANVIL_DIR/anvil.pid"
     ANVIL_LOG="$ANVIL_DIR/anvil.log"
-    export PROFILE
+    export PROFILE EXPORT_DIR
     export REPO_ROOT="$ROOT"
-    export EXPORT_DIR="$OUT_DIR"
     export ADDRESSES_JSON_FILE="$DEPLOYMENTS_DIR/${PROFILE}.addresses.json"
-    export LIBRARIES_JSON_FILE="$OUT_DIR/libraries.json"
-    # forge/cast resolve relative paths against the project root, and fs_permissions in foundry.toml
-    # are declared relative too, so the params keep relative paths. Bash checks need absolute ones.
+    export LIBRARIES_JSON_FILE="$EXPORT_DIR/libraries.json"
+    export DEPLOYMENT_INPUTS_FILE="$ANVIL_DIR/${PROFILE}.deployment-inputs.json"
     SNAPSHOT_ABS="$ROOT/$AIRDROP_SNAPSHOT_FILE"
     MULTICALL3_TX_ABS="$ROOT/$MULTICALL3_SIGNED_TX_FILE"
 
@@ -138,7 +122,7 @@ load_params() {
     DEPLOYER_ADDRESS="$(cast wallet address --private-key "$DEPLOYER_PRIVATE_KEY")"
     export DEPLOYER_PRIVATE_KEY DEPLOYER_ADDRESS
 
-    mkdir -p "$DEPLOYMENTS_DIR" "$ABIS_DIR" "$ANVIL_DIR"
+    mkdir -p "$DEPLOYMENTS_DIR" "$ANVIL_DIR"
 }
 
 require_tools() {
@@ -174,7 +158,7 @@ ensure_symlinks() {
 # created here on purpose: a pin is a deliberate, recorded decision (siblings.lock) and a missing or
 # stale worktree must fail with the exact command instead of silently pinning HEAD.
 ensure_pinned() {
-    local repo sha dir head reachable
+    local repo sha dir head reachable lib
     [ -f "$ROOT/siblings.lock" ] || die "PINNED=1 needs siblings.lock - it records the pinned commits
     Restore it from git: git -C $ROOT checkout -- siblings.lock"
     for repo in core action group-chat libs dex periphery tools; do
@@ -203,7 +187,19 @@ ensure_pinned() {
     Recreate it (needs the live build, see preflight):
       make -C ../dex build && make unpin && make pin"
     done
-    reachable="$(sed -n 's#^[^=]*=\.siblings/\(.*\)lib/\([^/]*\)/.*#\1lib/\2#p' "$ROOT/remappings.txt" | paste -sd' ' -)"
+    reachable="$(sed -n 's#^[^=]*=\.siblings/\(.*\)lib/\([^/]*\)/.*#\1lib/\2#p' "$ROOT/remappings.txt")"
+    while IFS= read -r lib; do
+        [ -n "$lib" ] || continue
+        repo="${lib%%/*}"
+        dir="$ROOT/.siblings-pinned/$repo"
+        sha="$(git -C "$dir" rev-parse "HEAD:${lib#*/}")"
+        head=""
+        if [ -e "$ROOT/.siblings-pinned/$lib/.git" ]; then
+            head="$(git -C "$ROOT/.siblings-pinned/$lib" rev-parse --verify HEAD 2>/dev/null || true)"
+        fi
+        [ "$head" = "$sha" ] || die "PINNED=1: $lib is missing or at the wrong commit. Refresh with 'make pin'."
+    done <<<"$reachable"
+    reachable="$(printf '%s\n' "$reachable" | paste -sd' ' -)"
     ok "pinned siblings verified: 7 worktrees at siblings.lock (compiled submodules: ${reachable:-none})"
 }
 
@@ -410,7 +406,7 @@ cmd_fresh() {
         die "refusing to deploy onto a used chain: block=$block, deployer nonce=$nonce, Multicall3 code=${#multicall_code} hex chars.
     A non-fresh chain changes every CREATE address and produces an address book that nobody can
     reproduce. Reset the chain and every build artifact first:
-      make stop && make clean && make bootstrap"
+      make stop$(port_arg) && make clean$(port_arg) && make bootstrap$(port_arg)"
     fi
     ok "fresh enough (${DEPLOYER_ADDRESS} nonce 0, Multicall3 absent, block $block)"
 }
@@ -471,67 +467,71 @@ cmd_multicall3() {
 # ------------------------------------------------------------------------------------------------
 # linked libraries
 # ------------------------------------------------------------------------------------------------
+library_targets() {
+    # A previous deploy can leave linked artifacts in out/. Compile without addresses to recover
+    # the link references for the selected source tree before reading them.
+    env -u FOUNDRY_LIBRARIES forge build script/DeployLocal.s.sol >&2 || return
+    python3 - "$SIBLINGS_PREFIX" <<'PYTHON'
+import json
+import os
+import sys
+from pathlib import Path
+
+out = Path(os.environ.get("FOUNDRY_OUT", "out"))
+action_source = f"{sys.argv[1]}/action/"
+targets = {}
+for executor in ("GroupActionExecutor", "GroupServiceExecutor"):
+    artifact = out / f"{executor}.sol" / f"{executor}.json"
+    references = json.loads(artifact.read_text())["bytecode"]["linkReferences"]
+    for source, contracts in sorted(references.items()):
+        if not source.startswith(action_source):
+            raise SystemExit(f"{executor} links {source}, outside the selected source tree {action_source}")
+        for name in sorted(contracts):
+            if targets.setdefault(name, source) != source:
+                raise SystemExit(f"multiple source units define linked library {name}")
+if not targets:
+    raise SystemExit("executor artifacts contain no unlinked libraries")
+print(",".join(f"{source}:{name}" for name, source in targets.items()))
+PYTHON
+}
+
+link_args() {
+    python3 - "$1" "$LIBRARIES_JSON_FILE" "$CHAIN_ID" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+targets = sys.argv[1].split(",")
+addresses = json.loads(Path(sys.argv[2]).read_text())
+expected_names = {target.rsplit(":", 1)[1] for target in targets}
+if addresses.pop("chainId", None) != int(sys.argv[3]) or addresses.keys() != expected_names:
+    raise SystemExit(f"{sys.argv[2]} does not match the selected source and chain. Run 'make libraries' for this port first.")
+print(",".join(f"{target}:{addresses[target.rsplit(':', 1)[1]]}" for target in targets))
+PYTHON
+}
+
 cmd_libraries() {
     load_params
     step "action linked libraries"
-    # The libs are deployed with plain CREATE, so a re-run on a used chain just moves them; that is
-    # fine because the linking addresses are recomputed from that run's output every time.
-    forge script script/DeployLibraries.s.sol:DeployLibraries \
+    local targets libs name addr
+    local sources="$ANVIL_DIR/${PROFILE}.library-sources.json"
+    rm -f "$sources" "$DEPLOYMENT_INPUTS_FILE"
+    python3 "$ROOT/script/export.py" --capture-sources >"$sources.tmp"
+    targets="$(library_targets)"
+    ACTION_LINK_TARGETS="$targets" env -u FOUNDRY_LIBRARIES forge script script/DeployLibraries.s.sol:DeployLibraries \
         --sig "runLibraries()" \
         --rpc-url "$RPC_URL" \
         --private-key "$DEPLOYER_PRIVATE_KEY" \
         --broadcast --legacy --slow \
         >"$ANVIL_DIR/deploy-libraries.log" 2>&1 \
-        || { tail -40 "$ANVIL_DIR/deploy-libraries.log" >&2; die "library deployment failed (see .anvil/deploy-libraries.log)"; }
+        || { tail -40 "$ANVIL_DIR/deploy-libraries.log" >&2; die "library deployment failed (see ${ANVIL_DIR#"$ROOT"/}/deploy-libraries.log)"; }
 
-    local name addr
-    for name in GroupActionJoin GroupActionManager GroupActionVerify GroupRecipients; do
-        addr="$(python3 -c "import json,sys;print(json.load(open('$LIBRARIES_JSON_FILE'))['$name'])")"
+    libs="$(link_args "$targets")"
+    while IFS=: read -r _ name addr; do
         cast code "$addr" --rpc-url "$RPC_URL" | grep -qv '^0x$' || die "no code at library $name ($addr)"
         ok "$name $addr"
-    done
-}
-
-# Build the forge `--libraries` argument: "<solc source unit>:<library name>:<address>".
-#
-# The four entries are ALWAYS emitted, in a fixed order, from export/libraries.json. They are not
-# derived from the current out/ artifacts on purpose: `forge build --libraries ...` (and a previous
-# `forge script --libraries ...`) links the addresses INTO the cached artifacts and drops their link
-# references, so deriving the list from the artifacts would silently shrink it after the first run
-# and leave a stale address baked into the executor bytecode. The list is static; the artifacts are
-# only used as a cross-check that the source unit names have not changed.
-link_args() {
-    # $1 is the sibling tree this run compiles (`.siblings` or `.siblings-pinned`): the linked
-    # library tuples must name the source units the compiler actually produced, so the prefix cannot
-    # be hardcoded (see the cross-check against out/'s linkReferences at the end).
-    python3 - "$ROOT" "$SIBLINGS_PREFIX" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-prefix = sys.argv[2]
-libs = json.loads((root / "export/libraries.json").read_text())
-names = ["GroupActionJoin", "GroupActionManager", "GroupActionVerify", "GroupRecipients"]
-entries = []
-for name in names:
-    if name not in libs:
-        raise SystemExit(f"export/libraries.json has no address for {name}")
-    entries.append(f"{prefix}/action/src/{name}.sol:{name}:{libs[name]}")
-
-for artifact in ("GroupActionExecutor", "GroupServiceExecutor"):
-    refs = json.loads((root / "out" / f"{artifact}.sol" / f"{artifact}.json").read_text())["bytecode"].get(
-        "linkReferences", {}
-    )
-    for source_unit, contracts in refs.items():
-        for name in contracts:
-            if name not in libs:
-                raise SystemExit(f"{artifact} needs linked library {name} but it was not deployed")
-            expected = f"{prefix}/action/src/{name}.sol"
-            if source_unit != expected:
-                raise SystemExit(f"unexpected source unit for {name}: {source_unit} != {expected}")
-print(",".join(entries))
-PY
+    done <<< "${libs//,/$'\n'}"
+    mv "$sources.tmp" "$sources"
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -543,8 +543,18 @@ cmd_deploy() {
     [ -s "$LIBRARIES_JSON_FILE" ] || die "missing $LIBRARIES_JSON_FILE - run 'make libraries' first"
     [ -s "$SNAPSHOT_ABS" ] || die "missing $AIRDROP_SNAPSHOT_FILE - run 'make fixture' first"
 
-    local libs
-    libs="$(link_args)"
+    local sources="$ANVIL_DIR/${PROFILE}.library-sources.json"
+    [ -s "$sources" ] || die "missing library source record - run 'make libraries' first"
+    local current_sources
+    current_sources="$(python3 "$ROOT/script/export.py" --capture-sources)"
+    [ "$current_sources" = "$(cat "$sources")" ] \
+        || die "sources changed since libraries were deployed - bootstrap again on a fresh chain"
+
+    local targets libs
+    targets="$(library_targets)"
+    libs="$(link_args "$targets")"
+    local -x AIRDROP_SNAPSHOT_SHA256
+    AIRDROP_SNAPSHOT_SHA256="0x$(shasum -a 256 <"$SNAPSHOT_ABS" | cut -d' ' -f1)"
     # NOTE: the addresses are passed through FOUNDRY_LIBRARIES, not `--libraries`. In forge 1.8.1 the
     # CLI flag splits its whole value on ':' and therefore accepts exactly ONE library per invocation
     # ("failed to parse, too many arguments passed" otherwise), while the config env var accepts the
@@ -555,7 +565,8 @@ cmd_deploy() {
         --private-key "$DEPLOYER_PRIVATE_KEY" \
         --broadcast --legacy --slow \
         >"$ANVIL_DIR/deploy.log" 2>&1 \
-        || { grep -v '^\s*$' "$ANVIL_DIR/deploy.log" | tail -40 >&2; die "deployment failed (see .anvil/deploy.log)"; }
+        || { grep -v '^\s*$' "$ANVIL_DIR/deploy.log" | tail -40 >&2; die "deployment failed (see ${ANVIL_DIR#"$ROOT"/}/deploy.log)"; }
+    python3 "$ROOT/script/export.py" --record-deployment "$CHAIN_ID" <"$sources"
     grep -E "^(WETH|UniswapV2|Airdrop|Phase|Launch|MemberNFT|Stake|Submit|Vote|Mint|ActionTarget|LpExecutor|Group|Token|BatchTransfer|LOVE20Hub)" \
         "$ANVIL_DIR/deploy.log" | sed 's/^/  /' || true
     ok "deployed; address book written to $ADDRESSES_JSON_FILE"
@@ -605,6 +616,8 @@ advance_to_claim_round() {
 cmd_seed() {
     load_params
     step "seed (advance to claim round, airdrop claims, MemberNFTs, liquidity, ETH balances)"
+    local -x AIRDROP_SNAPSHOT_SHA256
+    AIRDROP_SNAPSHOT_SHA256="$(python3 "$ROOT/script/export.py" --check-seed-snapshot "$CHAIN_ID")"
     advance_to_claim_round
     forge script script/SeedFlow.s.sol:SeedFlow \
         --sig "runSeed()" \
@@ -612,7 +625,8 @@ cmd_seed() {
         --private-key "$DEPLOYER_PRIVATE_KEY" \
         --broadcast --legacy --slow \
         >"$ANVIL_DIR/seed.log" 2>&1 \
-        || { grep -v '^\s*$' "$ANVIL_DIR/seed.log" | tail -40 >&2; die "seeding failed (see .anvil/seed.log)"; }
+        || { grep -v '^\s*$' "$ANVIL_DIR/seed.log" | tail -40 >&2; die "seeding failed (see ${ANVIL_DIR#"$ROOT"/}/seed.log)"; }
+    python3 "$ROOT/script/export.py" --record-seed "$CHAIN_ID"
     grep -E "^  (member|liquidity|airdrop|eth|pair|total)" "$ANVIL_DIR/seed.log" | sed 's/^/  /' || true
     ok "seeded"
 }
@@ -624,7 +638,7 @@ cmd_export() {
     load_params
     step "export"
     python3 "$ROOT/script/export.py"
-    ok "export/deployments/${PROFILE}.json + export/abis/*.json"
+    ok "${EXPORT_DIR#"$ROOT"/}/deployments/${PROFILE}.json + ${EXPORT_DIR#"$ROOT"/}/abis/*.json"
 }
 
 cmd_verify() {
@@ -649,22 +663,16 @@ cmd_clean() {
         cmd_stop
     fi
     step "clean (chain ${CHAIN_ID} on ${RPC_URL})"
-    rm -rf "$ROOT/out" "$ROOT/cache" "$ROOT/broadcast"
-    rm -rf "$DEPLOYMENTS_DIR" "$ABIS_DIR" "$OUT_DIR/libraries.json" "$OUT_DIR/VERIFIED.md"
-    # Runtime state is per port (see DEFAULT_ANVIL_PORT): cleaning the default 8545 chain must not
-    # wipe `.anvil/8555/` (the frontend e2e chain's pid/log) and cleaning 8555 must not touch the
-    # developer's flat `.anvil/`. Exports/build output above are shared and are regenerated by the
-    # next bootstrap.
     # .siblings-pinned/ is NOT removed: it is a checkout with git worktree registrations in the
     # siblings, not build output. Use `make unpin` for that (see README "Pinned siblings").
-    if [ "$ANVIL_DIR" = "$ROOT/.anvil" ]; then
-        if [ -d "$ANVIL_DIR" ]; then
-            find "$ANVIL_DIR" -maxdepth 1 -type f -delete
-        fi
+    if [ "$ANVIL_PORT" = "$DEFAULT_ANVIL_PORT" ]; then
+        rm -rf "$ROOT/out" "$ROOT/cache" "$ROOT/broadcast"
+        rm -rf "$DEPLOYMENTS_DIR" "$EXPORT_DIR/abis" "$LIBRARIES_JSON_FILE" "$EXPORT_DIR/VERIFIED.md"
+        find "$ANVIL_DIR" -maxdepth 1 -type f -delete
         ok "removed out/ cache/ broadcast/ .anvil runtime files and exported artifacts (other ports' .anvil/<port>/ kept)"
     else
         rm -rf "$ANVIL_DIR"
-        ok "removed out/ cache/ broadcast/ ${ANVIL_DIR#"$ROOT"/} and exported artifacts"
+        ok "removed ${ANVIL_DIR#"$ROOT"/} (runtime files, build and export)"
     fi
 }
 
@@ -691,8 +699,8 @@ cmd_bootstrap() {
     enable_interval_mining
     local tree="live siblings (.siblings/)"
     [ "$PINNED" = "1" ] && tree="pinned siblings (.siblings-pinned/, siblings.lock)"
-    printf "\n${GREEN}bootstrap complete${NC} - chain %s at %s, address book export/deployments/%s.json, compiled against %s\n" \
-        "$CHAIN_ID" "$RPC_URL" "$PROFILE" "$tree"
+    printf "\n${GREEN}bootstrap complete${NC} - chain %s at %s, address book %s/deployments/%s.json, compiled against %s\n" \
+        "$CHAIN_ID" "$RPC_URL" "${EXPORT_DIR#"$ROOT"/}" "$PROFILE" "$tree"
 }
 
 usage() {

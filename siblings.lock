@@ -14,23 +14,22 @@
     "is dirty, so a lock never records a commit that does not describe the code that was built.",
     "Then `make unpin && make pin` and re-run `make bootstrap PINNED=1` to prove the bump.",
     "",
-    "Reference: the sha values below are the `sources.*.head` values from the last successful export",
-    "(interface-dev-dsh/src/config/abis/manifest.json), i.e. the commits the committed",
-    "export/deployments/anvil31337_dev.json was produced from."
+    "The values below select the pinned build. Each deployment records the sources it used in",
+    "export/deployments/anvil31337_dev.json under provenance.repos."
   ],
   "schemaVersion": 1,
   "repos": {
     "core": {
       "url": "https://github.com/LOVE20BSC/core.git",
-      "sha": "93d3fcd67afa062fdfffd2f6c5ff470029cf7d2e"
+      "sha": "c40d4700889fb5b268538e5026e3febfeb0b1e9f"
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "b5b0dfc59c3fb4e0deff2b98170f1b36b18faa2b"
+      "sha": "31548e3377b4df448eb9d1609cb225306f890b2c"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",
-      "sha": "6d4a667b1d5a1648ce3381bae9f72f60dd98a11b"
+      "sha": "46650c421aafce02ea3f2c0784b1d6a4e929dc42"
     },
     "libs": {
       "url": "https://github.com/LOVE20BSC/libs.git",
@@ -42,7 +41,7 @@
     },
     "periphery": {
       "url": "https://github.com/LOVE20BSC/periphery.git",
-      "sha": "692105e7d72b7a9c4e7d9285fcef58da310ae62a"
+      "sha": "4b2e048799c47a4cdcb13dbdf77486b172b9e4fa"
     },
     "tools": {
       "url": "https://github.com/LOVE20BSC/tools.git",

@@ -15,9 +15,10 @@ automine mode and switches interval mining on after verify — see §2).
 Ports are parameterised (`PORT=…` / `ANVIL_PORT=…`) because a machine often runs more than one
 chain. **8545 is the default "human" chain** — a developer's browser wallet is connected to it, so
 automated runs must never bootstrap or revert it. The frontend e2e suite therefore runs a second,
-disposable chain on **8555**. Runtime state — pid file and logs — is per port: 8545 keeps the
-historical flat `.anvil/` layout, every other port gets `.anvil/<port>/`. `make stop PORT=8555` /
-`make clean PORT=8555` only ever touch 8555, and `make stop` / `make clean` only touch 8545.
+disposable chain on **8555**. The default port 8545 keeps its PID and logs in `.anvil/`, its Foundry
+output in `out/`, `cache/` and `broadcast/`, and its export in `export/`. Every other port keeps its
+runtime files, fixture, Foundry output and export under `.anvil/<port>/`. `make stop PORT=8555` and
+`make clean PORT=8555` affect the 8555 deployment only.
 
 The sibling repositories (`core/`, `action/`, `group-chat/`, `libs/`, `dex/`, `periphery/`,
 `tools/`) are **read-only inputs**. Nothing in this repo writes into them. Their Solidity sources are compiled through the
@@ -36,8 +37,8 @@ make stop && make clean && make bootstrap   # ≈45–50 s, always from a fresh 
 make verify             # re-run only the checks
 make stop               # stop the 8545 anvil this repo started
 make clean              # stop the 8545 anvil; remove build/export artifacts and 8545 runtime state
-make bootstrap PORT=8555   # second chain next to 8545: own pid/log in .anvil/8555/
-make stop PORT=8555        # stop/clean only the 8555 chain
+make bootstrap PORT=8555   # second chain next to 8545, exporting to .anvil/8555/export/
+make stop PORT=8555        # stop the 8555 chain and keep its artifacts
 ```
 
 **The address book is reproducible only from a fresh chain.** `make bootstrap` refuses to start if
@@ -61,7 +62,7 @@ Requirements: `forge` / `cast` / `anvil` **1.8.1+** (in `~/.foundry/bin`), `pyth
 `bash`, `make`, `shasum`. No Node, no npm, no `just`.
 
 Preconditions on the siblings: `dex/build/` must exist (see [§8](#8-external-inputs-and-what-this-repo-does-not-do)).
-Everything else (`core/out`, `action/out`, `group-chat/out`) is only needed for the ABI export step.
+The other ABI artifacts come from the deployment's own Foundry output.
 
 ---
 
@@ -70,16 +71,16 @@ Everything else (`core/out`, `action/out`, `group-chat/out`) is only needed for 
 | # | Step | Command | What it produces |
 |---|---|---|---|
 | 1 | preflight | `make preflight` | toolchain + sibling + artifact + Multicall3-tx checksum checks, `.siblings/` symlinks |
-| 2 | airdrop fixture | `make fixture` | `fixtures/airdrop/anvil31337_dev.json` (10 accounts, proofs, merkle root) |
+| 2 | airdrop fixture | `make fixture` | selected port's snapshot (10 accounts, proofs, merkle root) |
 | 3 | build | `make build` | `forge build` over this project + the sibling sources (read-only) |
 | 4 | anvil | `make anvil` | chain 31337 on `ANVIL_PORT` (8545 by default), automine; runtime state in `.anvil/` (8545) or `.anvil/<port>/`; **bootstrap refuses to reuse any running chain** |
 | 5 | fresh guard | `make fresh` | deployer nonce 0 + no Multicall3 (bootstrap also requires block 0); fails loudly on a used chain |
 | 6 | Multicall3 | `make multicall3` | `0xcA11bde05977b3631167028862bE2a173976CA11` from the upstream pre-signed tx |
-| 7 | linked libraries | `make libraries` | the 4 action libraries (CREATE at deployer nonces 0..3, addresses to `export/libraries.json`) |
+| 7 | linked libraries | `make libraries` | libraries required by the selected Action source and their address book |
 | 8 | deploy | `make deploy` | WETH, UniswapV2, core (8 incl. `AirdropDistributor`), action (4), group-chat (12), periphery/tools (2, appended last) |
 | 9 | seed | `make seed` | advance to the genesis claim round, airdrop claims, 5 MemberNFTs, liquidity + governance stake, ETH top-ups |
-| 10 | export | `make export` | `export/deployments/anvil31337_dev.json`, `export/abis/*.json`; nonce sequence re-checked |
-| 11 | verify | `make verify` | `cast` assertions → `export/VERIFIED.md`, non-zero exit on any failure |
+| 10 | export | `make export` | deployment JSON, ABIs and snapshot for the selected port, after rechecking the nonce sequence |
+| 11 | verify | `make verify` | `cast` assertions in the selected port's `VERIFIED.md`, with a nonzero exit on failure |
 | 12 | interval mining | `anvil_setIntervalMining 1` | chain switches to `--block-time 1` for the frontend/phase clock |
 
 The bootstrap runs with anvil **automine** (one transaction == one block) and switches interval
@@ -110,8 +111,9 @@ Vote
 Mint
 ActionTarget
 LpExecutor
-GroupActionExecutor             linked against the 4 libraries
-GroupServiceExecutor            linked against GroupRecipients
+GroupActionExecutor             linked against GroupActionJoin, GroupActionManager, GroupActionVerify,
+                                GroupActionRewards
+GroupServiceExecutor            linked against GroupServiceMemberRewards, GroupServiceShareRewards
 GroupAdmin
 GroupChat
 GroupChatBanList
@@ -160,7 +162,10 @@ Phase 8 → AirdropDistributor.
 
 ---
 
-## 4. Address book (the run recorded in [`export/VERIFIED.md`](export/VERIFIED.md))
+## 4. Historical address book (four-library deployment)
+
+This snapshot records the earlier four-library deployment. Current source uses six action libraries.
+`make bootstrap` redeploys them and regenerates the address book and [verification report](export/VERIFIED.md).
 
 Fresh chain, deterministic: the same command produces the same addresses, because anvil account #0
 starts at nonce 0 and the transaction order is fixed.
@@ -206,9 +211,8 @@ starts at nonce 0 and the transaction order is fixed.
 
 Notes:
 
-* The first four CREATE nonces of the deploy account belong to the **linked libraries**, so `WETH`
-  is `0xDc64…`, not the `0x5FbD…` a bare `dex` deployment produces. The address book is the source of
-  truth — the org's committed `addresses.*.params` files are stale and mutually inconsistent.
+* The first four CREATE nonces in this historical run belong to its **linked libraries**. The current
+  six-library deployment assigns later nonces to WETH and the following contracts.
 * `UniswapV2Pair` and `LOVE20Token` have no transaction of their own (created inside `Launch`'s
   constructor), so their block is attributed to `Launch`.
 * **Addresses and block numbers are deterministic on a clean chain.** Bootstrap uses automine and
@@ -231,10 +235,14 @@ Notes:
 
 ## 5. The export
 
+The default port writes `export/`. `make bootstrap PORT=8566` and `make export PORT=8566`
+write `.anvil/8566/export/`. Use that directory for frontend sync and verification against 8566.
+For example, run `ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm sync:anvil` in the frontend repo.
+
 ```text
 export/
 ├── deployments/anvil31337_dev.json    the frontend's address book
-├── abis/<Contract>.json               21 ABI arrays (top-level `abi` from the sibling out/ artifacts)
+├── abis/<Contract>.json               21 ABI arrays from this deployment's artifacts
 ├── airdrop/anvil31337_dev.json        snapshot with proofs (copy of fixtures/airdrop/…)
 └── VERIFIED.md                        generated verification report with actual values
 ```
@@ -251,6 +259,7 @@ export/
   "contracts": { "Launch": { "address": "0x…", "blockNumber": 24, "group": "core" }, … },
   "addresses": { "LAUNCH_ADDRESS": "0x…", … },      // same keys as params files
   "libraries": { "GroupActionJoin": "0x…", … },
+  "provenance": { "version": 1, "repos": { … }, "abiSha256": { … }, "dexArtifactSha256": { … } },
   "uniswapV2": { "factory": "0x…", "router02": "0x…", "weth": "0x…", "pair": "0x…", "feeTo": "0x0000000000000000000000000000000000000000", "pairInitCodeHash": "0x96e8…" },
   "airdropDistributor": {
     "address": "0x…", "token": "0x…", "merkleRoot": "0x…", "totalShare": "1000000000000000000",
@@ -266,8 +275,8 @@ export/
 
 `deployer`, `params.*` and `uniswapV2.feeTo` are data, not an echo of the shell that happened to run
 `make export`: `export.py` takes the deployer from the deploy broadcast receipts (and asserts it
-agrees with `DEPLOYER_ADDRESS` when that is set), parses the token/phase/seed values out of
-`params/anvil31337_dev/*.params`, and calls `feeTo()` (and `feeToSetter()`) on the factory over the
+agrees with `DEPLOYER_ADDRESS` when that is set), uses the public profile values recorded by
+`make deploy`, and calls `feeTo()` (and `feeToSetter()`) on the factory over the
 live node. A non-zero `feeTo` is exported as-is with a warning; the deployment's
 `feeToSetter = address(0)` lock is what makes it zero on this profile, and `make verify` asserts both
 the chain value and the exported value. Missing inputs fail the export instead of writing
@@ -276,18 +285,23 @@ the chain value and the exported value. Missing inputs fail the export instead o
 override starts the chain elsewhere.
 
 ABIs exported: `MemberNFT`, `LOVE20Token`, `Launch`, `Stake`, `Submit`, `Vote`, `Mint`, `Phase`,
-`AirdropDistributor` (from `core/out/AirdropDistributor.sol/`), `ActionTarget`, `LpExecutor`,
+`AirdropDistributor`, `ActionTarget`, `LpExecutor`,
 `GroupActionExecutor`, `GroupServiceExecutor`, `GroupChat`, `UniswapV2Router02`,
 `UniswapV2Factory`, `UniswapV2Pair`, `Multicall3`, plus `WETH9` (the UI needs
-`deposit()`/`withdraw()`), `BatchTransfer` (tools) and `LOVE20Hub` (periphery). The last two are
-compiled by this repo from the read-only sibling sources, so the exported ABI is the one that matches
-the bytecode this repo deployed (the siblings' own `out/` belongs to another checkout and can be
-stale or absent). The old `Airdrop.json` is gone.
+`deposit()`/`withdraw()`), `BatchTransfer` (tools) and `LOVE20Hub` (periphery).
 
-ABI provenance: each file is the top-level `abi` of `core|action|group-chat/out/<File>.sol/<Contract>.json`
-or `dex/build/...`. Those directories are **read**; the export script never builds in them. If one is
-missing it fails with the throwaway-copy recipe (copy the repo to a temp dir, `forge build` there,
-set `CORE_OUT=` / `ACTION_OUT=` / `GROUP_CHAT_OUT=` / `DEX_BUILD=` and re-run `make export`).
+`make deploy` saves the ABI arrays, public profile metadata, and the SHA-256 of the airdrop fixture
+that Forge read. `make seed` uses the same fixture and records its account and member counts after
+broadcast succeeds. `make export` verifies the broadcast and fixture hashes and uses the recorded
+parameters, including `coreParams` and the seed counts. The deployment JSON carries the SHA-256 of
+each ABI and of the three published DEX artifacts. Source records cover Anvil and the seven selected
+sibling checkouts. A clean source has `kind: "commit"` and a commit SHA. A working tree has
+`kind: "working-tree"`, its base commit and a fingerprint of the changes. The Anvil fingerprint
+excludes generated exports.
+
+Run `make bootstrap` on a fresh chain to regenerate an export that predates these records.
+Use committed sources for an export ready to commit. The frontend can check a draft export with
+`pnpm abis:check --allow-working-tree`.
 
 ---
 
@@ -302,13 +316,12 @@ transactions. No `deal`, no `anvil_setStorageAt`, no state forgery anywhere in t
 | Claim round | `script/local.sh` mines up to `claimableFromRound` (= max(phase at deploy,1) + `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` = **2**) before seeding; `SeedFlow` re-asserts it | bootstrap ends in **phase 2** (block 121), not phase 1 |
 | Airdrop claim | each of the first `SEED_MEMBER_COUNT` (5) accounts calls `AirdropDistributor.claim(token, share, proof)` with its own key (`msg.sender` is the claimer) | 5 × 1e26 tokens claimed; accounts 5–9 left unclaimed for the **claim UI** |
 | MemberNFT | each of the 5 claims, then `approve` + `mint("Testdev-member-<i>")` (the name is stored verbatim) | 5 identities, ids 1–5, 9e20 burned per mint |
-| Liquidity + governance | member 0 wraps 100 ETH → `WETH.deposit`, approves `Stake`, calls `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1)` | pair reserves **200 000 token / 100 WETH** (price 2000 token/ETH), 4.472135954999579391818e21 LP minted to `Stake`, equal `govVotes` |
+| Liquidity + governance | account #0 wraps 100 ETH → `WETH.deposit`, approves `Stake`, calls `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1, deadline)` | pair reserves **200 000 token / 100 WETH** (price 2000 token/ETH), 4.472135954999579391818e21 LP minted to `Stake` |
 
-**Liquidity goes through `Stake.stakeLiquidity`, not `Router.addLiquidity`.** `Launch._ensurePair()`
-only *creates* the pair (zero reserves). Routing the first liquidity through `Stake` does two things
-at once: it gives the pair its reserves, and it gives a member actual governance weight
-(`liquidityShares → govVotes`), so the seeded chain can vote/submit/claim rewards without a second
-manual step. The staker is member id 1 (anvil account #0).
+`Launch._ensurePair()` creates the pair with zero reserves. The first call to `Stake.stakeLiquidity`
+funds the pair and gives member ID 1 (Anvil account #0) governance power equal to the liquidity-stake
+shares times the promised waiting phases. The seed uses one phase, so the member's governance power
+equals their staked shares and can be used immediately for submitting proposals and casting votes.
 
 The airdrop fixture covers **10 accounts** (anvil indices 0–9), **1e17 share each**, total 1e18, so
 the airdrop page has both claimed (0–4) and claimable (5–9) state to exercise. Claims are paid from
@@ -326,28 +339,18 @@ until a fresh deployment and export; changing the configuration cannot alter an 
 
 ---
 
-## 7. Linked libraries (the risky part)
+## 7. Linked libraries
 
-`GroupActionExecutor` has **three** unresolved link placeholders (`GroupActionJoin`,
-`GroupActionManager`, `GroupActionVerify`) and `GroupServiceExecutor` **one** (`GroupRecipients`).
-Solidity substitutes them at **compile** time, so the addresses must exist *before* the deployment
-script is compiled:
+`make libraries` compiles the selected Action source without library addresses and reads the
+link references from the two executor artifacts. The Action commit in `siblings.lock` uses six
+libraries. `DeployLibraries.s.sol` creates each required library and writes its address to
+`libraries.json` in the selected port's export.
 
-1. `script/DeployLibraries.s.sol` deploys the four libraries with plain `CREATE` from
-   `vm.getCode("<File>.sol:<Contract>")` and writes `export/libraries.json`.
-2. `script/local.sh` builds the linker argument from that file and exports it as
-   **`FOUNDRY_LIBRARIES`** (not `--libraries`: in forge 1.8.1 the CLI flag splits its whole value on
-   `:` and therefore accepts only **one** library per invocation, failing with
-   `failed to parse, too many arguments passed`; the config env var accepts the comma-separated
-   list).
-3. `forge script` recompiles the executors with the four addresses substituted and deploys them.
-   `DeployLocal._validateAction` then reads back every executor immutable.
-
-The shell deliberately **always emits all four entries** rather than re-deriving them from `out/`:
-`forge build --libraries …` links addresses *into* the cached artifacts and drops their link
-references, so a derivation from artifacts would silently shrink after the first run and leave a
-stale address baked into the bytecode. The artifacts are used only as a cross-check of the source
-unit names (`.siblings/action/src/<Name>.sol`).
+`make deploy` checks the library names required by the selected source and the chain ID, then
+passes their addresses through `FOUNDRY_LIBRARIES` when compiling `DeployLocal.s.sol`.
+The unlinked build also runs before a standalone `make deploy` because a previous deployment
+may have written linked artifacts to the port's Foundry output. `make export` includes the deployed libraries in
+the address book, and `make verify` checks their bytecode along with the other exported contracts.
 
 ---
 
@@ -397,11 +400,8 @@ make unpin                                   # git worktree remove + drop .sibli
 make pin-lock                                # bump: rewrite siblings.lock from the live HEADs
 ```
 
-`siblings.lock` (committed) records the seven `url`/`sha` pairs. Its baseline is the
-`sources.*.head` of the last successful export (`interface-dev-dsh/src/config/abis/manifest.json`),
-i.e. the commits the committed `export/deployments/anvil31337_dev.json` was produced from — with the
-2026-11-14 lock that is core `8d604a2`, action `66e2d65`, group-chat `45f1966`, libs `65b1106`,
-dex `31464c0`, periphery `3b825a5`, tools `44d7f54`.
+`siblings.lock` records seven `url`/`sha` pairs for the pinned mode. Each deployment records its
+actual selected sources under `provenance.repos` in its exported `deployments/anvil31337_dev.json`.
 
 What differs in PINNED=1 (all of it inside `script/local.sh`; `PINNED=0` is the default path and
 keeps the old behaviour):
@@ -415,9 +415,8 @@ keeps the old behaviour):
   `make pin` hard-link copies `../dex/build` next to the pinned dex worktree and the deploy script
   reads it through `DEX_ARTIFACT_ROOT` (the three creation-code hashes are still asserted, so a
   snapshot that does not match the pinned dex commit fails loudly).
-* **ABI export.** `export.py` otherwise reads each sibling's own `out/`; in pinned mode it reads
-  *this* project's `out/`, which is the compilation of the pinned tree. Without that the address book
-  would be pinned but `export/abis/*.json` would describe the mid-change live sibling.
+* **ABI export.** Both modes capture this project's build output. Pinned mode records the pinned
+  checkouts and hashes the DEX artifacts selected for that deployment.
 * **preflight** verifies all seven worktrees exist at the lock's commits and that the pinned dex
   snapshot is complete. It never creates anything: a missing/stale pin fails with the exact command
   (`make pin`, or `make unpin && make pin`).
@@ -429,13 +428,11 @@ Where the worktrees live and why `unpin` is not `rm -rf`:
   would leave that registration behind, so `make unpin` uses `git worktree remove --force` (plus
   `git worktree prune`). Registering a worktree does not modify the sibling's working tree or its
   `git status`; `make unpin` prints the sibling statuses to prove it.
-* Sibling `lib/` are submodules and `git worktree add` does not populate them. `make pin` copies only
-  the submodules the pinned commit and the live checkout *agree* on (hard links: same bytes, no
-  copy), and fails for a submodule the build actually reads if the live checkout is at another
-  commit. Today that condition holds for core's `forge-std`/`openzeppelin-contracts` (the only ones
-  any remapping reaches); `action/lib/core` and `periphery/lib/core` are ahead of the pin because the
-  live core was bumped, and they are skipped with a warning (no remapping reads them, so nothing is
-  compiled from them).
+* `make pin` creates local, detached clones of `lib/` submodules when the pinned and live gitlinks
+  agree and the live submodule is at that commit. This gives Git valid metadata for checking which
+  sources were deployed. If a submodule used by a remapping has a different commit, `make pin`
+  stops. Currently those dependencies are `core/lib/forge-std` and `core/lib/openzeppelin-contracts`.
+  Run `make pin` to refresh older pins that copied the live submodules' relative Git pointers.
 
 Bump procedure (`siblings.lock` is the only thing that moves):
 
@@ -448,8 +445,9 @@ make pin-lock
 # 3. materialise the new pin and prove it reproduces the same chain
 make unpin && make pin
 make bootstrap PINNED=1 PORT=8580
-# 4. compare: export/deployments/anvil31337_dev.json must be identical to the committed one
-git status --porcelain export/deployments/anvil31337_dev.json
+# 4. compare deployed addresses and blocks
+diff <(jq '.addresses, .contracts' export/deployments/anvil31337_dev.json) \
+     <(jq '.addresses, .contracts' .anvil/8580/export/deployments/anvil31337_dev.json)
 make stop PORT=8580
 ```
 
@@ -513,7 +511,7 @@ Headline values from the verified run:
 | check | value |
 |---|---|
 | chain id | `31337` |
-| code present | all 36 exported addresses |
+| code present | all 38 exported addresses |
 | `Phase.currentPhase()` | `2` on the committed run (the seed advanced to the genesis claim round; the chain mines every second afterwards) |
 | `Phase.ORIGIN_PHASE_BLOCKS()` | `120` (= 2 min per phase at `--block-time 1`) |
 | `MemberNFT.totalSupply()` | `5` |
@@ -540,21 +538,12 @@ The report also re-checks the wiring graph (`router.factory()`, `router.WETH()`,
 `uniswapV2.feeTo` agree with the chain (including a non-zero deployer ETH balance), so a stale or
 hand-edited export cannot pass `make verify`.
 
-> **Port note.** The committed verification ran on the canonical `127.0.0.1:8545` after the
-> unrelated anvil process (a different, older frontend checkout) that had been holding the port was
-> stopped. The chain flags are the profile defaults in `params/anvil31337_dev/network.params`. The
-> committed `export/deployments/anvil31337_dev.json` carries the profile's canonical `rpcUrl`
-> (`http://127.0.0.1:8545`); addresses and block numbers are those of this verified run and are
-> reproducible on a fresh chain.
+> The verification report records the port used for the checked deployment. The committed
+> `export/deployments/anvil31337_dev.json` carries the profile's canonical `rpcUrl`
+> (`http://127.0.0.1:8545`). The same sources and profile reproduce those addresses and block
+> numbers on a fresh chain.
 >
-> The frontend e2e suite bootstraps the same profile on `PORT=8555`. Because the exported `rpcUrl`
-> stays the profile's canonical endpoint (see §5), a clean 8555 bootstrap regenerates every export
-> file byte-identically, including all addresses and block numbers. `export/VERIFIED.md` is the one
-> file that changes: `script/verify.sh` records the endpoint it was run against (its `rpc` row and
-> the copy-paste `cast` examples then point at 8555), plus the wall-clock timestamp. After a 8555
-> bootstrap it is therefore restored to HEAD (`git checkout -- export/VERIFIED.md`): the committed
-> report must describe the canonical 8545 chain, not the disposable automated one. Commit it
-> deliberately when the verified values themselves change.
+> The frontend e2e suite bootstraps `PORT=8555` and writes its files to `.anvil/8555/export/`.
 
 ---
 
@@ -572,7 +561,7 @@ make multicall3 && make libraries && make deploy && make seed
 make export && make verify
 # then: cast rpc anvil_setIntervalMining 1 --rpc-url http://127.0.0.1:8545
 
-# a second chain next to the developer's 8545 (own pid/log in .anvil/<port>/, independent stop/clean)
+# a second chain next to 8545, with its own output in .anvil/8556/
 make bootstrap PORT=8556
 cast block-number --rpc-url http://127.0.0.1:8556
 make stop PORT=8556

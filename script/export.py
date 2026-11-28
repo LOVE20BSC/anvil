@@ -2,38 +2,35 @@
 """Build the frontend-facing export from a finished deployment.
 
 Inputs:
-    params/<profile>/*.params                     the authoritative token/phase/seed/split values
-    export/deployments/<profile>.addresses.json   flat {UPPER_SNAKE -> 0x...} written by DeployLocal
-    export/libraries.json                         the four CREATE'd action libraries
-    broadcast/DeployLocal.s.sol/31337/runLocal-latest.json     deployer + per-tx block numbers
-    broadcast/DeployLibraries.s.sol/31337/runLibraries-latest.json
-    fixtures/airdrop/<profile>.json               merkle root / total share / provenance
-    the running node (`RPC_URL`, or the profile endpoint from network.params) for factory.feeTo()
+    $DEPLOYMENT_INPUTS_FILE                      saved source, ABI, deployment and seed record
+    $EXPORT_DIR/deployments/<profile>.addresses.json  flat {UPPER_SNAKE -> 0x...} from DeployLocal
+    $EXPORT_DIR/libraries.json                    deployed Action libraries
+    $FOUNDRY_BROADCAST/DeployLocal.s.sol/31337/runLocal-latest.json  deployer + block numbers
+    $FOUNDRY_BROADCAST/DeployLibraries.s.sol/31337/runLibraries-latest.json
+    $AIRDROP_SNAPSHOT_FILE                        merkle root / total share / provenance
+    the running node (`RPC_URL`, or the saved profile endpoint) for factory.feeTo()
 
 Outputs:
-    export/deployments/<profile>.json   one file with chainId, deploy block, every contract address
+    $EXPORT_DIR/deployments/<profile>.json   one file with chainId, deploy block, every contract address
                                         + the block it was deployed in + the airdropDistributor/univ2
                                         metadata
-    export/abis/<Contract>.json         the `abi` array only, for the contracts the frontend calls
-    export/airdrop/<profile>.json       copy of the snapshot so the frontend never reads fixtures/
+    $EXPORT_DIR/abis/<Contract>.json         the `abi` array only, for the contracts the frontend calls
+    $EXPORT_DIR/airdrop/<profile>.json       copy of the snapshot so the frontend never reads fixtures/
 
-The metadata is data, not an echo of whatever environment happened to be set: the profile's params
-files are parsed here, the deployer is taken from the deploy receipts, and feeTo() is called on the
-factory. Missing inputs fail loudly instead of writing ""/0 placeholders that a frontend would
-silently consume. This also means `python3 script/export.py` is self-contained for a valid profile
-(only `RPC_URL` needs to be exported when the chain is not on the profile's default endpoint).
+The public profile parameters are captured at deployment. A successful seed records the counts it
+used. The deployer comes from the deployment receipts, and feeTo() is read from the factory.
+Missing inputs fail the export.
 
-ABI provenance: the sibling repositories' own build output (`<repo>/out/<File>.sol/<Contract>.json`,
-top-level `abi`). Those directories are READ-ONLY inputs; this script never builds in them. If one is
-missing, it fails with the exact recipe (copy the repo to a throwaway directory, `forge build` there,
-point ABIS_DIR_* at it) instead of writing into the sibling checkout.
+ABI provenance: `make deploy` records the ABI arrays from its own Foundry output and the published
+DEX artifacts. `make export` pairs those arrays and the Git source record with the same broadcasts.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -41,11 +38,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
-
-# The same order as load_params() in script/local.sh. Later files do not override keys from earlier
-# ones in practice (every key is unique), but the order is kept identical so a future shared key
-# behaves the same way here as it does for the deploy scripts.
-PARAM_FILES = ("network", "accounts", "dex", "multicall3", "airdrop", "core", "action", "group-chat", "seed")
 
 # ------------------------------------------------------------------------------------------------
 # contract name -> the org-convention address key it is exported under
@@ -86,63 +78,35 @@ CONTRACTS = {
     "LOVE20Hub": ("HUB_ADDRESS", "periphery"),
 }
 
-# The libraries are exported too: a frontend that decodes executor calls needs them in the address
-# book, and `make verify` code-checks every exported address (so this keeps them covered).
-LIBRARIES = {
-    "GroupActionJoin": "GROUP_ACTION_JOIN_LIBRARY_ADDRESS",
-    "GroupActionManager": "GROUP_ACTION_MANAGER_LIBRARY_ADDRESS",
-    "GroupActionVerify": "GROUP_ACTION_VERIFY_LIBRARY_ADDRESS",
-    "GroupRecipients": "GROUP_RECIPIENTS_LIBRARY_ADDRESS",
+# ------------------------------------------------------------------------------------------------
+# ABI sources: the deployment's Foundry output and the published DEX artifacts it reads.
+# ------------------------------------------------------------------------------------------------
+BUILD_OUT = ROOT / os.environ.get("FOUNDRY_OUT", "out")
+BROADCAST_DIR = ROOT / os.environ.get("FOUNDRY_BROADCAST", "broadcast")
+EXPORT_DIR = ROOT / os.environ.get("EXPORT_DIR", "export")
+SIBLINGS_PREFIX = os.environ.get("SIBLINGS_PREFIX", ".siblings")
+DEX_BUILD = ROOT / os.environ.get("DEX_ARTIFACT_ROOT", f"{SIBLINGS_PREFIX}/dex/build")
+DEX_ABI_SOURCES = {
+    "UniswapV2Factory": "core/UniswapV2Factory.sol/UniswapV2Factory.json",
+    "UniswapV2Router02": "periphery/UniswapV2Router02.sol/UniswapV2Router02.json",
+    "UniswapV2Pair": "core/UniswapV2Pair.sol/UniswapV2Pair.json",
 }
-
-# ------------------------------------------------------------------------------------------------
-# ABI sources. `None` means "this repo's own out/". Everything else is a sibling, read-only.
-# ------------------------------------------------------------------------------------------------
-CORE_OUT = Path(os.environ.get("CORE_OUT", ROOT.parent / "core" / "out"))
-ACTION_OUT = Path(os.environ.get("ACTION_OUT", ROOT.parent / "action" / "out"))
-GROUP_CHAT_OUT = Path(os.environ.get("GROUP_CHAT_OUT", ROOT.parent / "group-chat" / "out"))
-DEX_BUILD = Path(os.environ.get("DEX_BUILD", ROOT.parent / "dex" / "build"))
 
 ABI_SOURCES = {
-    # core
-    "AirdropDistributor": CORE_OUT / "AirdropDistributor.sol" / "AirdropDistributor.json",
-    "LOVE20Token": CORE_OUT / "LOVE20Token.sol" / "LOVE20Token.json",
-    "Phase": CORE_OUT / "Phase.sol" / "Phase.json",
-    "Launch": CORE_OUT / "Launch.sol" / "Launch.json",
-    "MemberNFT": CORE_OUT / "MemberNFT.sol" / "MemberNFT.json",
-    "Stake": CORE_OUT / "Stake.sol" / "Stake.json",
-    "Submit": CORE_OUT / "Submit.sol" / "Submit.json",
-    "Vote": CORE_OUT / "Vote.sol" / "Vote.json",
-    "Mint": CORE_OUT / "Mint.sol" / "Mint.json",
-    # action
-    "ActionTarget": ACTION_OUT / "ActionTarget.sol" / "ActionTarget.json",
-    "LpExecutor": ACTION_OUT / "LpExecutor.sol" / "LpExecutor.json",
-    "GroupActionExecutor": ACTION_OUT / "GroupActionExecutor.sol" / "GroupActionExecutor.json",
-    "GroupServiceExecutor": ACTION_OUT / "GroupServiceExecutor.sol" / "GroupServiceExecutor.json",
-    # group-chat
-    "GroupChat": GROUP_CHAT_OUT / "GroupChat.sol" / "GroupChat.json",
-    # uniswap (published artifacts, not recompiled - see params/anvil31337_dev/dex.params)
-    "UniswapV2Factory": DEX_BUILD / "core" / "UniswapV2Factory.sol" / "UniswapV2Factory.json",
-    "UniswapV2Router02": DEX_BUILD / "periphery" / "UniswapV2Router02.sol" / "UniswapV2Router02.json",
-    "UniswapV2Pair": DEX_BUILD / "core" / "UniswapV2Pair.sol" / "UniswapV2Pair.json",
-    # this project (configurable WETH, forge-std's canonical IMulticall3 ABI)
-    "WETH9": ROOT / "out" / "WETH9Configurable.sol" / "WETH9Configurable.json",
-    "Multicall3": ROOT / "out" / "IMulticall3.sol" / "IMulticall3.json",
-    # periphery / tools: compiled HERE (read-only siblings through .siblings/), so the exported ABI is
-    # the one that matches the bytecode this repo actually deployed - the siblings' own out/ is a
-    # build artifact of another checkout and may be stale or absent.
-    "BatchTransfer": ROOT / "out" / "BatchTransfer.sol" / "BatchTransfer.json",
-    "LOVE20Hub": ROOT / "out" / "LOVE20Hub.sol" / "LOVE20Hub.json",
+    **{
+        name: BUILD_OUT / f"{name}.sol" / f"{name}.json"
+        for name in (
+            "AirdropDistributor", "LOVE20Token", "Phase", "Launch", "MemberNFT", "Stake",
+            "Submit", "Vote", "Mint", "ActionTarget", "LpExecutor", "GroupActionExecutor",
+            "GroupServiceExecutor", "GroupChat", "BatchTransfer", "LOVE20Hub",
+        )
+    },
+    **{name: DEX_BUILD / path for name, path in DEX_ABI_SOURCES.items()},
+    "WETH9": BUILD_OUT / "WETH9Configurable.sol" / "WETH9Configurable.json",
+    "Multicall3": BUILD_OUT / "IMulticall3.sol" / "IMulticall3.json",
 }
 
-ABI_HELP = """missing ABI artifact: {path}
-  That directory belongs to a sibling repository and this project never builds or writes in it.
-  Rebuild it read-only in a throwaway copy instead, e.g.:
-      tmp=$(mktemp -d) && rsync -a --exclude out --exclude cache --exclude broadcast "{repo}/" "$tmp/repo/" \\
-        && (cd "$tmp/repo" && forge build)
-  then point the matching override at that copy, e.g.
-      {env_var}="$tmp/repo/out" make export
-"""
+SOURCE_REPOS = ("core", "action", "group-chat", "libs", "dex", "periphery", "tools")
 
 
 def fail(msg: str) -> None:
@@ -252,24 +216,14 @@ def parse_params_file(path: Path) -> dict[str, str]:
     return values
 
 
-def load_params(profile: str) -> dict[str, str]:
-    params: dict[str, str] = {}
-    for stem in PARAM_FILES:
-        path = ROOT / "params" / profile / f"{stem}.params"
-        if not path.is_file():
-            fail(f"missing params file: {path}")
-        params.update(parse_params_file(path))
-    return params
-
-
-def require_param(params: dict[str, str], key: str) -> str:
+def require_param(params, key: str) -> str:
     value = params.get(key, "")
     if value == "":
         fail(f"params/{os.environ.get('PROFILE', 'anvil31337_dev')}/*.params does not define {key}")
     return value
 
 
-def param_uint(params: dict[str, str], key: str) -> int:
+def param_uint(params, key: str) -> int:
     raw = require_param(params, key)
     try:
         value = int(raw)
@@ -284,6 +238,43 @@ def canonical_rpc_url(params: dict[str, str]) -> str:
     """The profile's own endpoint. Deliberately not the PORT override: it is what a fresh
     `make bootstrap` serves, so the committed export stays reproducible off this machine."""
     return f"http://{require_param(params, 'ANVIL_HOST')}:{require_param(params, 'ANVIL_PORT')}"
+
+
+def seed_counts() -> dict[str, int]:
+    return {
+        "seedAccountCount": param_uint(os.environ, "SEED_ACCOUNT_COUNT"),
+        "seedMemberCount": param_uint(os.environ, "SEED_MEMBER_COUNT"),
+    }
+
+
+def profile_metadata(profile: str) -> dict:
+    directory = ROOT / "params" / profile
+    # local.sh already loaded the values used by Forge. Only capture public fields.
+    params = os.environ
+    core_params = {key: params[key] for key in parse_params_file(directory / "core.params")}
+    return {
+        "rpcUrl": canonical_rpc_url(parse_params_file(directory / "network.params")),
+        "coreParams": core_params,
+        "params": {
+            "tokenName": require_param(params, "TOKEN_NAME"),
+            "tokenSymbol": require_param(params, "TOKEN_SYMBOL"),
+            "phaseOriginBlocks": param_uint(params, "PHASE_ORIGIN_BLOCKS"),
+            "phaseOriginPhaseBlocks": param_uint(params, "PHASE_ORIGIN_PHASE_BLOCKS"),
+            "phaseTargetSeconds": param_uint(params, "PHASE_TARGET_SECONDS"),
+            **seed_counts(),
+        },
+        "airdrop": {
+            "claimDelayRounds": param_uint(params, "GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS"),
+            "intendedSnapshotUri": require_param(params, "GENESIS_AIRDROP_SNAPSHOT_URI"),
+        },
+    }
+
+
+def snapshot_bytes() -> bytes:
+    path = ROOT / require_param(os.environ, "AIRDROP_SNAPSHOT_FILE")
+    if not path.is_file():
+        fail(f"missing airdrop snapshot {path} - run `make fixture` first")
+    return path.read_bytes()
 
 
 def deployer_from_broadcast(path: Path) -> str:
@@ -387,49 +378,172 @@ def assert_fresh_deployment(libraries_path: Path, deploy_path: Path, deployer: s
     )
 
 
-def abi_env_var(path: Path) -> str:
-    """Which override env var the user would set to point at a throwaway build of that repo."""
-    for env_var, root in (
-        ("CORE_OUT", CORE_OUT),
-        ("ACTION_OUT", ACTION_OUT),
-        ("GROUP_CHAT_OUT", GROUP_CHAT_OUT),
-        ("DEX_BUILD", DEX_BUILD),
-    ):
-        if path.is_relative_to(root):
-            return env_var
-    return "(this repo's out/, run `make build`)"
-
-
-def load_abi(name: str, path: Path, env_var: str) -> list:
+def load_abi(path: Path) -> list:
     data = read_json(path)
     if data is None:
-        repo = path.parents[2] if len(path.parents) > 2 else path
-        print(ABI_HELP.format(path=path, repo=repo, env_var=env_var), file=sys.stderr)
-        fail(f"no ABI artifact for {name}")
+        fail(f"missing deployment ABI artifact: {path}. Check the deployment build and DEX artifacts.")
     abi = data.get("abi")
     if not isinstance(abi, list) or not abi:
         fail(f"{path} has no top-level abi array")
     return abi
 
 
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def git_bytes(repo: Path, *args: str) -> bytes:
+    result = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], capture_output=True)
+    if result.returncode:
+        fail(f"cannot record deployment sources in {repo}: {result.stderr.decode(errors='replace').strip()}")
+    return result.stdout
+
+
+def git_source(repo: Path, *paths: str) -> dict:
+    top = Path(os.fsdecode(git_bytes(repo, "rev-parse", "--show-toplevel").rstrip(b"\n")))
+    if repo.resolve() != top.resolve():
+        fail(f"expected a Git checkout at {repo}")
+    commit = git_bytes(repo, "rev-parse", "HEAD").decode().strip()
+    status = git_bytes(
+        repo, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none", "--", *paths
+    )
+    if not status:
+        return {"kind": "commit", "commit": commit}
+
+    fingerprint = hashlib.sha256(status)
+    fingerprint.update(git_bytes(repo, "diff", "--no-ext-diff", "--binary", "--submodule=diff", commit, "--", *paths))
+    untracked = git_bytes(repo, "ls-files", "--others", "--exclude-standard", "-z", "--", *paths)
+    for relative in untracked.split(b"\0")[:-1]:
+        path = repo / os.fsdecode(relative)
+        data = os.fsencode(os.readlink(path)) if path.is_symlink() else path.read_bytes()
+        fingerprint.update(relative + b"\0" + hashlib.sha256(data).digest())
+    return {"kind": "working-tree", "baseCommit": commit, "sha256": fingerprint.hexdigest()}
+
+
+def build_sources() -> dict:
+    repos = {name: git_source(ROOT / SIBLINGS_PREFIX / name, ".") for name in SOURCE_REPOS}
+    # Generated exports can advance independently of the Anvil files used to deploy.
+    repos["anvil"] = git_source(ROOT, ".", ":(exclude)export")
+    return {
+        "version": 1,
+        "repos": repos,
+        "dexArtifactSha256": {
+            name: sha256((DEX_BUILD / path).read_bytes()) for name, path in DEX_ABI_SOURCES.items()
+        },
+    }
+
+
+def deployment_broadcasts(chain_id: int) -> dict[str, Path]:
+    return {
+        "libraries": BROADCAST_DIR / "DeployLibraries.s.sol" / str(chain_id) / "runLibraries-latest.json",
+        "deploy": BROADCAST_DIR / "DeployLocal.s.sol" / str(chain_id) / "runLocal-latest.json",
+    }
+
+
+def broadcast_hashes(chain_id: int) -> dict[str, str]:
+    return {name: sha256(path.read_bytes()) for name, path in deployment_broadcasts(chain_id).items()}
+
+
+def deployment_inputs_path() -> Path:
+    path = os.environ.get("DEPLOYMENT_INPUTS_FILE")
+    if not path:
+        fail("deployment input record path is missing. Run `make export` through the matching port.")
+    return Path(path)
+
+
+def load_deployment_inputs(chain_id: int, profile: str) -> dict:
+    inputs = read_json(deployment_inputs_path())
+    if (
+        not inputs
+        or inputs.get("profile") != profile
+        or not inputs.get("metadata")
+        or not inputs.get("snapshotSha256")
+        or inputs.get("broadcastSha256") != broadcast_hashes(chain_id)
+    ):
+        fail("deployment input record is missing or does not match the broadcasts. Run `make bootstrap` on a fresh chain.")
+    return inputs
+
+
+def write_deployment_inputs(inputs: dict) -> None:
+    path = deployment_inputs_path()
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(inputs, separators=(",", ":")) + "\n")
+    temporary.replace(path)
+
+
+def checked_snapshot(inputs: dict) -> bytes:
+    data = snapshot_bytes()
+    if sha256(data) != inputs["snapshotSha256"]:
+        fail("airdrop snapshot differs from the deployment record. Restore the original fixture or bootstrap again.")
+    return data
+
+
+def record_deployment(chain_id: int, profile: str) -> None:
+    sources = json.load(sys.stdin)
+    if sources != build_sources():
+        fail("deployment sources changed after `make libraries`. Bootstrap again on a fresh chain.")
+    inputs = {
+        "profile": profile,
+        "broadcastSha256": broadcast_hashes(chain_id),
+        "sources": sources,
+        "abis": {name: load_abi(path) for name, path in ABI_SOURCES.items()},
+        "metadata": profile_metadata(profile),
+        # DeployLocal checked the bytes it read against this digest before sending transactions.
+        "snapshotSha256": os.environ["AIRDROP_SNAPSHOT_SHA256"].removeprefix("0x"),
+    }
+    write_deployment_inputs(inputs)
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--capture-sources", action="store_true")
+    mode.add_argument("--record-deployment", type=int, metavar="CHAIN_ID")
+    mode.add_argument("--check-seed-snapshot", type=int, metavar="CHAIN_ID")
+    mode.add_argument("--record-seed", type=int, metavar="CHAIN_ID")
+    args = parser.parse_args()
     profile = os.environ.get("PROFILE") or "anvil31337_dev"
-    params = load_params(profile)
-    deployments_dir = ROOT / "export" / "deployments"
-    abis_dir = ROOT / "export" / "abis"
-    snapshot_path = ROOT / (params.get("AIRDROP_SNAPSHOT_FILE") or f"fixtures/airdrop/{profile}.json")
+    if args.capture_sources:
+        print(json.dumps(build_sources(), sort_keys=True))
+        return 0
+    if args.record_deployment is not None:
+        record_deployment(args.record_deployment, profile)
+        return 0
+    if args.check_seed_snapshot is not None:
+        inputs = load_deployment_inputs(args.check_seed_snapshot, profile)
+        checked_snapshot(inputs)
+        print(f"0x{inputs['snapshotSha256']}")
+        return 0
+    if args.record_seed is not None:
+        inputs = load_deployment_inputs(args.record_seed, profile)
+        if os.environ["AIRDROP_SNAPSHOT_SHA256"] != f"0x{inputs['snapshotSha256']}":
+            fail("the deployment record changed during seeding. Run `make bootstrap` on a fresh chain.")
+        inputs["metadata"]["params"].update(seed_counts())
+        write_deployment_inputs(inputs)
+        return 0
+
+    deployments_dir = EXPORT_DIR / "deployments"
+    abis_dir = EXPORT_DIR / "abis"
 
     addresses_path = deployments_dir / f"{profile}.addresses.json"
     addresses = read_json(addresses_path)
     if not addresses:
         fail(f"missing {addresses_path} - run `make deploy` first")
     chain_id = int(addresses.pop("chainId"))
+    inputs = load_deployment_inputs(chain_id, profile)
+    metadata = inputs["metadata"]
+    abi_texts = {name: json.dumps(abi, indent=2) + "\n" for name, abi in inputs["abis"].items()}
+    snapshot_data = checked_snapshot(inputs)
+    snapshot = json.loads(snapshot_data)
 
-    libraries = read_json(ROOT / "export" / "libraries.json") or {}
-    snapshot = read_json(snapshot_path)
-    if not snapshot:
-        fail(f"missing airdrop snapshot {snapshot_path} - run `make fixture` first")
-
+    libraries_path = EXPORT_DIR / "libraries.json"
+    libraries = read_json(libraries_path) or {}
+    if libraries.pop("chainId", None) != chain_id or not libraries:
+        fail(f"{libraries_path} has no linked libraries for this chain. Run `make libraries` for this port first.")
+    library_keys = {
+        name: re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).upper() + "_LIBRARY_ADDRESS"
+        for name in libraries
+    }
     blocks: dict[str, int] = {}
 
     # Multicall3 is published outside the forge broadcast (upstream pre-signed transaction), so its
@@ -438,10 +552,9 @@ def main() -> int:
     if multicall3_info:
         blocks[multicall3_info["address"].lower()] = int(multicall3_info["blockNumber"])
 
-    libraries_broadcast = (
-        ROOT / "broadcast" / "DeployLibraries.s.sol" / str(chain_id) / "runLibraries-latest.json"
-    )
-    deploy_broadcast = ROOT / "broadcast" / "DeployLocal.s.sol" / str(chain_id) / "runLocal-latest.json"
+    broadcasts = deployment_broadcasts(chain_id)
+    libraries_broadcast = broadcasts["libraries"]
+    deploy_broadcast = broadcasts["deploy"]
     blocks.update(broadcast_blocks(libraries_broadcast))
     deploy_blocks = broadcast_blocks(deploy_broadcast)
     blocks.update(deploy_blocks)
@@ -452,9 +565,7 @@ def main() -> int:
 
     # ---- addresses: flat map in the org's UPPER_SNAKE convention, libraries included ----
     flat = dict(addresses)
-    for name, key in LIBRARIES.items():
-        if name not in libraries:
-            fail(f"missing deployed library {name} in export/libraries.json")
+    for name, key in library_keys.items():
         flat[key] = libraries[name]
 
     # ---- live-chain metadata: read the value, never assume it ----
@@ -463,7 +574,7 @@ def main() -> int:
     # the deployment passes feeToSetter = 0 to lock the protocol fee off, so a non-zero feeTo means
     # the chain does not match that intent and the export must show it (plus a warning) instead of
     # copying the factory address into the field.
-    chain_rpc_url = os.environ.get("RPC_URL") or canonical_rpc_url(params)
+    chain_rpc_url = os.environ.get("RPC_URL") or metadata["rpcUrl"]
     factory = flat["UNISWAP_V2_FACTORY_ADDRESS"]
     fee_to = cast_call_address(chain_rpc_url, factory, "feeTo()(address)")
     fee_to_setter = cast_call_address(chain_rpc_url, factory, "feeToSetter()(address)")
@@ -491,7 +602,7 @@ def main() -> int:
             "blockNumber": blocks.get(address.lower(), deploy_block),
             "group": group,
         }
-    for name, key in LIBRARIES.items():
+    for name, key in library_keys.items():
         address = flat[key]
         contracts[name] = {
             "address": address,
@@ -503,13 +614,6 @@ def main() -> int:
     # so neither has a transaction of its own: attribute both to the Launch deployment block.
     contracts["LOVE20Token"]["blockNumber"] = contracts["Launch"]["blockNumber"]
     contracts["UniswapV2Pair"]["blockNumber"] = contracts["Launch"]["blockNumber"]
-
-    # ---- params: from params/<profile>/*.params, not from ambient environment variables ----
-    # No action-side parameter is exported any more: GroupActionExecutor's constructor is
-    # (actionTarget) only since ../action 652c270 removed the verification-open split schedule, so
-    # params.groupActionSplits is gone from the export. Frontend consumers must not expect it.
-    token_name = require_param(params, "TOKEN_NAME")
-    token_symbol = require_param(params, "TOKEN_SYMBOL")
 
     # AirdropDistributor state that is only knowable from the chain, read through core's single
     # `airdropInfo(token)` struct view (core@4200d35 collapsed the six per-token getters into it).
@@ -556,12 +660,12 @@ def main() -> int:
     deployment = {
         "network": profile,
         "chainId": chain_id,
-        "rpcUrl": canonical_rpc_url(params),
+        "rpcUrl": metadata["rpcUrl"],
         "deployer": deployer,
         "deployBlock": deploy_block,
         "contracts": contracts,
         "addresses": flat,
-        "libraries": {name: libraries[name] for name in LIBRARIES if name in libraries},
+        "libraries": libraries,
         "uniswapV2": {
             "factory": factory,
             "router02": flat["UNISWAP_V2_ROUTER02_ADDRESS"],
@@ -578,7 +682,7 @@ def main() -> int:
             "merkleRoot": onchain_merkle_root,
             "totalShare": snapshot["totalShare"],
             "accountCount": snapshot["accountCount"],
-            "claimDelayRounds": param_uint(params, "GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS"),
+            **metadata["airdrop"],
             # Chain state, not assumptions (see above). The new struct fields let the frontend show
             # claims and the distributor's remaining balance without a second call per token.
             "claimableFromRound": claimable_from_round,
@@ -587,42 +691,34 @@ def main() -> int:
             "totalClaimedAmount": total_claimed_amount,
             "remainingAmount": remaining_amount,
             "snapshotUri": onchain_snapshot_uri,
-            "intendedSnapshotUri": require_param(params, "GENESIS_AIRDROP_SNAPSHOT_URI"),
             "snapshotFile": f"export/airdrop/{profile}.json",
         },
-        "coreParams": parse_params_file(ROOT / "params" / profile / "core.params"),
-        "params": {
-            "tokenName": token_name,
-            "tokenSymbol": token_symbol,
-            "phaseOriginBlocks": param_uint(params, "PHASE_ORIGIN_BLOCKS"),
-            "phaseOriginPhaseBlocks": param_uint(params, "PHASE_ORIGIN_PHASE_BLOCKS"),
-            "phaseTargetSeconds": param_uint(params, "PHASE_TARGET_SECONDS"),
-            "seedAccountCount": param_uint(params, "SEED_ACCOUNT_COUNT"),
-            "seedMemberCount": param_uint(params, "SEED_MEMBER_COUNT"),
-        },
+        "coreParams": metadata["coreParams"],
+        "params": metadata["params"],
     }
 
+    deployment["provenance"] = {
+        **inputs["sources"],
+        "abiSha256": {name: sha256(text.encode()) for name, text in abi_texts.items()},
+    }
     deployments_dir.mkdir(parents=True, exist_ok=True)
     out_path = deployments_dir / f"{profile}.json"
     out_path.write_text(json.dumps(deployment, indent=2, sort_keys=True) + "\n")
 
     # ---- ABIs ----
     abis_dir.mkdir(parents=True, exist_ok=True)
-    written = []
-    for name, path in ABI_SOURCES.items():
-        abi = load_abi(name, path, abi_env_var(path))
-        (abis_dir / f"{name}.json").write_text(json.dumps(abi, indent=2) + "\n")
-        written.append(name)
+    for name, text in abi_texts.items():
+        (abis_dir / f"{name}.json").write_text(text)
 
     # ---- airdrop snapshot copy ----
-    airdrop_dir = ROOT / "export" / "airdrop"
+    airdrop_dir = EXPORT_DIR / "airdrop"
     airdrop_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(snapshot_path, airdrop_dir / f"{profile}.json")
+    (airdrop_dir / f"{profile}.json").write_bytes(snapshot_data)
 
-    print(f"wrote {out_path.relative_to(ROOT)}")
+    print(f"wrote {os.path.relpath(out_path, ROOT)}")
     print(f"  chainId {chain_id}, deploy block {deploy_block}, {len(contracts)} contracts")
-    print(f"wrote {len(written)} ABIs to export/abis/")
-    print(f"wrote export/airdrop/{profile}.json")
+    print(f"wrote {len(abi_texts)} ABIs to {os.path.relpath(abis_dir, ROOT)}/")
+    print(f"wrote {os.path.relpath(airdrop_dir, ROOT)}/{profile}.json")
     return 0
 
 

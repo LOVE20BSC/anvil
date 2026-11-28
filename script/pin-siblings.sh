@@ -18,12 +18,9 @@
 #   * Every worktree lives in THIS repo (.siblings-pinned/, gitignored) but is registered in the
 #     sibling's own .git/worktrees/, so `clean` must use `git worktree remove`, never a bare rm.
 #     Registering a worktree does not touch the sibling's working tree or its `git status`.
-#   * Sibling `lib/` is a set of submodules and `git worktree add` does not check submodules out.
-#     The build reaches exactly one of them (core/lib, through the @forge-std/ and
-#     @openzeppelin/ remappings), so a submodule is hard-link copied from the live checkout only
-#     when the pinned commit records the same submodule commit as the live checkout; the ones the
-#     build actually reads additionally require the live submodule to be checked out at that
-#     commit, otherwise this script fails instead of silently compiling a different submodule.
+#   * Git worktrees do not check out submodules. Use a local clone at each matching gitlink so
+#     the pinned submodule's Git metadata and checked-out source files are independent of the
+#     live checkout. The two core submodules reached by remappings must match the pin.
 #   * dex's creation bytecode comes from the gitignored ../dex/build, so that directory is
 #     hard-link copied next to the pinned dex worktree and read from there (DEX_ARTIFACT_ROOT).
 set -euo pipefail
@@ -139,11 +136,8 @@ remove_worktree() {
 # pin
 # ------------------------------------------------------------------------------------------------
 pin_libs() {
-    # Materialise <repo>/lib from the live checkout, submodule by submodule, under two rules:
-    #   * the pinned commit and the live checkout must record the same submodule commit, and the
-    #     live submodule must actually be checked out at it (hard links share the bytes!);
-    #   * an unreachable submodule (not read by any remapping) that does not meet that rule is
-    #     skipped with a warning - copying it is what would be wrong, skipping costs nothing.
+    # The live checkout must have the same gitlink and hold that commit locally. An unmatched
+    # submodule can be skipped only if the build cannot reach it through the remappings.
     local repo="$1" sha="$2" dir sibling meta path mode type subsha live_sub actual_sub rel copied=0 skipped=0
     dir="$(pinned_path "$repo")"
     sibling="$(sibling_path "$repo")"
@@ -168,15 +162,14 @@ pin_libs() {
         actual_sub="$(git -C "$sibling/$path" rev-parse --verify HEAD 2>/dev/null || true)"
 
         if [ "$live_sub" = "$subsha" ] && [ "$actual_sub" = "$subsha" ]; then
-            if [ ! -e "$sibling/$path" ] || [ -z "$(ls -A "$sibling/$path" 2>/dev/null)" ]; then
-                die "$repo: submodule $path is empty in $sibling
-    The pinned commit records $subsha and the live checkout agrees, but the directory is not
-    checked out, so it cannot be hard-link copied. Initialise it, then re-run 'make pin':
-      git -C ../$repo submodule update --init --recursive $path"
-            fi
             mkdir -p "$dir/lib"
             rm -rf "$dir/$path"
-            cp -al "$sibling/$path" "$dir/$path" || die "cp -al $sibling/$path -> $dir/$path failed"
+            # The copied .git pointer in older pins was relative to the live worktree, so Git
+            # could not inspect the submodule when recording its deployment provenance.
+            git clone --quiet --local --no-checkout -- "$sibling/$path" "$dir/$path" \
+                || die "could not clone pinned submodule $rel from the local checkout"
+            git -C "$dir/$path" checkout --quiet --detach "$subsha" \
+                || die "could not check out pinned submodule $rel@$subsha"
             copied=$((copied + 1))
             continue
         fi
@@ -200,7 +193,7 @@ pin_libs() {
     if [ "$copied" -eq 0 ] && [ "$skipped" -gt 0 ]; then
         warn "$repo: pinned worktree has no lib/ content (nothing to copy)"
     else
-        ok "$repo: lib copied ($copied submodule(s)$([ "$skipped" -gt 0 ] && printf ', %s skipped' "$skipped"))"
+        ok "$repo: lib pinned ($copied submodule(s)$([ "$skipped" -gt 0 ] && printf ', %s skipped' "$skipped"))"
     fi
 }
 

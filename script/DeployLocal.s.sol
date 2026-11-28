@@ -110,7 +110,7 @@ interface ILOVE20HubView {
 ///                              supply to it), including its CREATE-address prediction for
 ///                              AirdropDistributor/Launch/MemberNFT/Vote/Mint (nonce +1/+2/+3/+6/+7).
 ///   F. action                - ActionTarget -> LpExecutor -> GroupActionExecutor -> GroupServiceExecutor.
-///                              The two executors are linked against the four libraries deployed by
+///                              The two executors link to the libraries deployed by
 ///                              DeployLibraries.s.sol (see that file for why it is a separate run).
 ///   G. group-chat            - GroupAdmin -> GroupChat -> ban/scope sources -> 4 managers.
 ///   H. periphery / tools     - BatchTransfer, then LOVE20Hub(Stake). APPENDED AS THE LAST CREATES
@@ -380,6 +380,10 @@ contract DeployLocal is DeployCore {
         params.totalShare = vm.envUint("TOTAL_SHARE");
 
         string memory snapshot = vm.readFile(vm.envString("AIRDROP_SNAPSHOT_FILE"));
+        require(
+            sha256(bytes(snapshot)) == vm.envBytes32("AIRDROP_SNAPSHOT_SHA256"),
+            "airdrop snapshot changed before deployment"
+        );
         // The fixture stores numbers as decimal strings (canonical burn snapshot format), so they are
         // read as strings and parsed: JSON numbers would lose precision in a JS consumer.
         bytes32 snapshotMerkleRoot = vm.parseBytes32(vm.parseJsonString(snapshot, ".merkleRoot"));

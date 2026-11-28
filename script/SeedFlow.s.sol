@@ -50,12 +50,11 @@ interface IUniswapV2PairView {
 ///   3. MemberNFT mint: every seeded account mints an identity (the name gets the protocol's "Test"
 ///      prefix), paying and burning the root-token mint cost.
 ///   4. Liquidity: SEED_LIQUIDITY_MEMBER_INDEX wraps ETH into WETH, approves Stake for both tokens and
-///      calls Stake.stakeLiquidity(...). We deliberately use Stake and not Router.addLiquidity: the
-///      stake is what creates governance weight (liquidityShares -> govVotes), so the seeded chain can
-///      vote, submit and claim round rewards without a second manual step. The pair therefore gets its
-///      reserves AND the staker gets a member stake in one transaction.
+///      calls Stake.stakeLiquidity(...). The transaction funds the pair and gives the member governance
+///      power equal to their liquidity-stake shares times the promised waiting phases. The profile
+///      defaults to one phase, so the seeded member can vote and submit immediately.
 ///
-/// Reads the address book written by DeployLocal (export/deployments/<profile>.addresses.json) and the
+/// Reads the selected chain's address book written by DeployLocal and the
 /// same snapshot fixture the AirdropDistributor was configured with. Every seeded key is checked against the
 /// fixture account before it claims, so a fixture generated for a different mnemonic fails here
 /// instead of silently claiming for an account nobody controls.
@@ -258,7 +257,7 @@ contract SeedFlow is Script {
         IWETHDeposit(addrs.weth).deposit{value: params.liquidityParentTokenAmount}();
         IERC20(addrs.token).approve(addrs.stake, params.liquidityTokenAmount);
         IERC20(addrs.weth).approve(addrs.stake, params.liquidityParentTokenAmount);
-        (uint256 govVotesAdded, uint256 liquiditySharesAdded) = IStake(addrs.stake)
+        (uint256 govPowerAdded, uint256 liquiditySharesAdded) = IStake(addrs.stake)
             .stakeLiquidity(
                 addrs.token,
                 params.liquidityTokenAmount,
@@ -270,7 +269,7 @@ contract SeedFlow is Script {
         vm.stopBroadcast();
 
         console2.log("  liquidity: account", account, "memberId", memberId);
-        console2.log("  liquidity: liquidityShares", liquiditySharesAdded, "govVotes", govVotesAdded);
+        console2.log("  liquidity: liquidityShares", liquiditySharesAdded, "govPower", govPowerAdded);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -352,6 +351,9 @@ contract SeedFlow is Script {
 
     function _loadSnapshot() internal view returns (SnapshotEntry[] memory entries) {
         string memory json = vm.readFile(vm.envString("AIRDROP_SNAPSHOT_FILE"));
+        require(
+            sha256(bytes(json)) == vm.envBytes32("AIRDROP_SNAPSHOT_SHA256"), "airdrop snapshot changed before seeding"
+        );
         uint256 count = _jsonUint(json, ".accountCount");
         entries = new SnapshotEntry[](count);
         for (uint256 i = 0; i < count; i++) {

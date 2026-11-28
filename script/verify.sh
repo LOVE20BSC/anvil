@@ -3,9 +3,9 @@
 #
 # Every check is a `cast call` / `cast code` against the live node - nothing is read back from the
 # deployment scripts' own logs, so a script that lies cannot make this pass. The address list comes
-# from export/deployments/<profile>.json, which is what the frontend consumes.
+# from the selected chain's export, which is what the frontend consumes.
 #
-# Writes export/VERIFIED.md with the actual values and exits non-zero if anything fails.
+# Writes the actual values to VERIFIED.md in the export and exits non-zero if anything fails.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,17 +13,22 @@ cd "$ROOT"
 
 PROFILE="${PROFILE:-anvil31337_dev}"
 PARAMS_DIR="$ROOT/params/$PROFILE"
-DEPLOYMENTS_DIR="$ROOT/export/deployments"
-JSON="$DEPLOYMENTS_DIR/$PROFILE.json"
-REPORT="$ROOT/export/VERIFIED.md"
-
 # shellcheck source=script/lib/params.sh
 source "$ROOT/script/lib/params.sh"
 for f in network accounts dex multicall3 airdrop core action group-chat seed; do
     params_load "$PARAMS_DIR/$f.params"
 done
 RPC_URL="http://${ANVIL_HOST}:${ANVIL_PORT}"
-SNAPSHOT_ABS="$ROOT/$AIRDROP_SNAPSHOT_FILE"
+if [ "$ANVIL_PORT" = "8545" ]; then
+    EXPORT_DIR="${EXPORT_DIR:-$ROOT/export}"
+    PORT_ARG=""
+else
+    EXPORT_DIR="${EXPORT_DIR:-$ROOT/.anvil/$ANVIL_PORT/export}"
+    PORT_ARG=" PORT=$ANVIL_PORT"
+fi
+JSON="$EXPORT_DIR/deployments/$PROFILE.json"
+REPORT="$EXPORT_DIR/VERIFIED.md"
+SNAPSHOT_ABS="$EXPORT_DIR/airdrop/$PROFILE.json"
 
 FAILED=0
 CHECKS=()
@@ -113,10 +118,6 @@ FACTORY="$(json_addr UNISWAP_V2_FACTORY_ADDRESS)"
 ROUTER="$(json_addr UNISWAP_V2_ROUTER02_ADDRESS)"
 PAIR="$(json_addr UNISWAP_V2_PAIR_ADDRESS)"
 MULTICALL3="$(json_addr MULTICALL3_ADDRESS)"
-GROUP_ACTION_JOIN="$(json_addr GROUP_ACTION_JOIN_LIBRARY_ADDRESS)"
-GROUP_ACTION_MANAGER="$(json_addr GROUP_ACTION_MANAGER_LIBRARY_ADDRESS)"
-GROUP_ACTION_VERIFY="$(json_addr GROUP_ACTION_VERIFY_LIBRARY_ADDRESS)"
-GROUP_RECIPIENTS="$(json_addr GROUP_RECIPIENTS_LIBRARY_ADDRESS)"
 
 # ------------------------------------------------------------------------------------------------
 # 1. code at every exported address
@@ -356,13 +357,6 @@ check "Multicall3.getBlockNumber() > 0" "true" \
 # schedule out of the contract and its constructor now takes only actionTarget), so there is nothing
 # to re-check here.
 
-# library code (already covered by the code sweep, repeated here because linking is the risky part)
-for pair_name in "GroupActionJoin:$GROUP_ACTION_JOIN" "GroupActionManager:$GROUP_ACTION_MANAGER" \
-    "GroupActionVerify:$GROUP_ACTION_VERIFY" "GroupRecipients:$GROUP_RECIPIENTS"; do
-    name="${pair_name%%:*}"; address="${pair_name##*:}"
-    check_gt "library $name code size" "0" "$(code_size "$address")"
-done
-
 # ------------------------------------------------------------------------------------------------
 # report
 # ------------------------------------------------------------------------------------------------
@@ -397,8 +391,8 @@ done
     echo "## Reproduce"
     echo ""
     echo '```bash'
-    echo "make bootstrap                      # fresh anvil on 127.0.0.1:8545"
-    echo "make verify                         # re-run only the checks above"
+    echo "make bootstrap$PORT_ARG              # fresh anvil at $RPC_URL"
+    echo "make verify$PORT_ARG                 # re-run only the checks above"
     echo "cast call $PHASE 'currentPhase()(uint256)' --rpc-url $RPC_URL"
     echo "cast call $MEMBER_NFT 'balanceOf(address)(uint256)' $first_seed --rpc-url $RPC_URL"
     echo "cast call $PAIR 'getReserves()(uint112,uint112,uint32)' --rpc-url $RPC_URL"
@@ -419,8 +413,8 @@ done
 
 say ""
 if [ "$FAILED" -eq 0 ]; then
-    say "  ALL CHECKS PASSED — report written to export/VERIFIED.md"
+    say "  ALL CHECKS PASSED — report written to ${REPORT#"$ROOT"/}"
     exit 0
 fi
-say "  VERIFICATION FAILED — see export/VERIFIED.md"
+say "  VERIFICATION FAILED — see ${REPORT#"$ROOT"/}"
 exit 1

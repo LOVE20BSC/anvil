@@ -6,7 +6,7 @@
 # AirdropDistributor); only out/, cache/, broadcast/, export/ and .anvil/ are written.
 #
 # The compiler settings below are pinned to the sibling repos' settings (0.8.37 / osaka / 200 runs /
-# no metadata) because the four action linked libraries are deployed by THIS project and linked into
+# no metadata) because the Action linked libraries are deployed by THIS project and linked into
 # bytecode compiled HERE: a different optimiser or metadata setting would still work, but keeping
 # them equal makes the local stack byte-for-byte comparable with a real deployment.
 [profile.default]
@@ -44,6 +44,7 @@ allow_paths = [
 fs_permissions = [
   { access = "read", path = "./fixtures" },
   { access = "read-write", path = "./export" },
+  { access = "read-write", path = "./.anvil" },
   { access = "read", path = "./.siblings/dex/build" },
   # PINNED=1 reads the dex creation bytecode from the hard-link snapshot taken by `make pin`
   # (DEX_ARTIFACT_ROOT); the live path stays for the default mode.
@@ -51,12 +52,8 @@ fs_permissions = [
   { access = "read", path = "../dex/build" },
 ]
 
-# Linked libraries (GroupActionJoin / GroupActionManager / GroupActionVerify / GroupRecipients) are
-# NOT configured here on purpose. Their addresses cannot exist before the libraries are deployed, and
-# a hardcoded address block in this file would go stale the moment the chain is reset. Instead
-# `script/local.sh` deploys them first and passes the four `<source unit>:<name>:<address>` tuples in
-# FOUNDRY_LIBRARIES when it runs `forge script` (see README "Linked libraries", including why the
-# `--libraries` CLI flag cannot be used: it accepts only one library per invocation in forge 1.8.1).
+# script/local.sh discovers the linked libraries for the selected Action sources and deploys
+# them before passing their addresses in FOUNDRY_LIBRARIES (see README "Linked libraries").
 
 [lint]
 lint_on_build = false

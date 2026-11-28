@@ -6,9 +6,7 @@
 #
 # Frequently used overrides (exported to the scripts, they win over params/anvil31337_dev/*.params):
 #   make bootstrap PORT=8555     # run the chain on another port (moves ANVIL_PORT and RPC_URL).
-#                                # Runtime state then lives in .anvil/8555/ (pid + logs), so this
-#                                # chain and the default 8545 chain never share a pid file. The
-#                                # frontend e2e suite uses 8555 for exactly this reason.
+#                                # Runtime state, Foundry output and export live in .anvil/8555/.
 #   make bootstrap HOST=127.0.0.2
 #   PORT=8555 make stop | make clean | make anvil     # same port override for every target
 #   make deploy PROFILE=anvil31337_dev
@@ -47,22 +45,21 @@ help:
 	@echo ""
 	@echo "  Individual steps (the order bootstrap runs them in):"
 	@echo "    make preflight   toolchain, sibling checkouts, dex artifacts, Multicall3 tx checksum"
-	@echo "    make fixture     (re)generate fixtures/airdrop/$(PROFILE).json"
+	@echo "    make fixture     (re)generate the selected port's airdrop snapshot"
 	@echo "    make anvil       start anvil with the flags in params/$(PROFILE)/network.params (reuse allowed)"
 	@echo "    make fresh       assert deployer nonce 0 + no Multicall3 (bootstrap also pins block 0)"
 	@echo "    make build       forge build (compiles the siblings read-only)"
 	@echo "    make multicall3  deploy Multicall3 at 0xcA11bde05977b3631167028862bE2a173976CA11"
-	@echo "    make libraries   deploy the four linked action libraries"
+	@echo "    make libraries   deploy the linked libraries for the selected Action source"
 	@echo "    make deploy      deploy WETH + UniswapV2 + core (incl. AirdropDistributor) + action + group-chat"
 	@echo "    make seed        advance to the claim round, airdrop claims, MemberNFTs, liquidity, ETH balances"
-	@echo "    make export      export/deployments/$(PROFILE).json + export/abis/*.json (needs the running node for feeTo)"
-	@echo "    make verify      cast assertions over every exported address -> export/VERIFIED.md"
+	@echo "    make export      write the selected port's address book and ABIs (needs the running node)"
+	@echo "    make verify      cast assertions over every exported address -> VERIFIED.md in its export"
 	@echo ""
 	@echo "  make stop          stop the anvil this repo started (default port; non-default .anvil/<port>/)"
-	@echo "  make clean         stop this repo's anvil; remove out/ cache/ broadcast/ exports and the"
-	@echo "                     selected port's runtime state (default 8545 keeps the flat .anvil/ layout)"
+	@echo "  make clean         stop this repo's anvil; remove the selected port's build, export and runtime state"
 	@echo ""
-	@echo "  make bootstrap PORT=8555    run on another port (e2e chain; runtime state .anvil/8555/)"
+	@echo "  make bootstrap PORT=8555    run on another port (e2e chain; all output in .anvil/8555/)"
 	@echo ""
 	@echo "  Pinned siblings (opt-in; PINNED=0 below is the default and unchanged):"
 	@echo "    make pin                        create .siblings-pinned/<repo> git worktrees at siblings.lock"
