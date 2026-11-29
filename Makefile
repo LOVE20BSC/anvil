@@ -7,6 +7,8 @@
 # Frequently used overrides (exported to the scripts, they win over params/anvil31337_dev/*.params):
 #   make bootstrap PORT=8555     # run the chain on another port (moves ANVIL_PORT and RPC_URL).
 #                                # Runtime state, Foundry output and export live in .anvil/8555/.
+#   EXPORT_DIR="$PWD/export" make bootstrap PORT=8698
+#                                # publish that non-default-port run as the default export/ (README §5)
 #   make bootstrap HOST=127.0.0.2
 #   PORT=8555 make stop | make clean | make anvil     # same port override for every target
 #   make deploy PROFILE=anvil31337_dev
@@ -60,6 +62,8 @@ help:
 	@echo "  make clean         stop this repo's anvil; remove the selected port's build, export and runtime state"
 	@echo ""
 	@echo "  make bootstrap PORT=8555    run on another port (e2e chain; all output in .anvil/8555/)"
+	@echo "  EXPORT_DIR=\"\$$PWD/export\" make bootstrap PORT=8698"
+	@echo "                              publish that run's export into the default export/ (README §5)"
 	@echo ""
 	@echo "  Pinned siblings (opt-in; PINNED=0 below is the default and unchanged):"
 	@echo "    make pin                        create .siblings-pinned/<repo> git worktrees at siblings.lock"

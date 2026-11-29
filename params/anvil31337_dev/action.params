@@ -7,9 +7,11 @@
 # file, script/DeployLocal.s.sol, script/export.py, script/verify.sh and the exported
 # `params.groupActionSplits` key. Do not re-add it unless the sibling repo reintroduces the concept.
 #
-# The four GroupActionExecutor / GroupServiceExecutor libraries are NOT configured here: their
+# The six GroupActionExecutor / GroupServiceExecutor libraries are NOT configured here: their
 # addresses are compile-time link targets, so they cannot come from a params file that is read after
-# compilation. script/DeployLibraries.s.sol deploys them first, script/local.sh reads the resulting
-# addresses out of that run's broadcast JSON, and the addresses are passed to `forge script
-# --libraries` and exported to export/deployments/anvil31337_dev.json (address book keys
-# GROUP_ACTION_JOIN_LIBRARY_ADDRESS and friends). See README "Linked libraries".
+# compilation. script/DeployLibraries.s.sol deploys them first, script/local.sh discovers the link
+# targets from the executor artifacts (`library_targets`/`link_args`) and passes the resulting
+# addresses through the FOUNDRY_LIBRARIES environment variable - not `forge script --libraries`,
+# which in forge 1.8.1 accepts a single library per invocation - when it compiles DeployLocal.s.sol.
+# The addresses are exported to the selected port's export/deployments/anvil31337_dev.json (address
+# book keys GROUP_ACTION_JOIN_LIBRARY_ADDRESS and friends). See README "Linked libraries".

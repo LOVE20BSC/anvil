@@ -524,6 +524,7 @@ def main() -> int:
 
     deployments_dir = EXPORT_DIR / "deployments"
     abis_dir = EXPORT_DIR / "abis"
+    airdrop_dir = EXPORT_DIR / "airdrop"
 
     addresses_path = deployments_dir / f"{profile}.addresses.json"
     addresses = read_json(addresses_path)
@@ -691,7 +692,11 @@ def main() -> int:
             "totalClaimedAmount": total_claimed_amount,
             "remainingAmount": remaining_amount,
             "snapshotUri": onchain_snapshot_uri,
-            "snapshotFile": f"export/airdrop/{profile}.json",
+            # Where the snapshot lives in this repository's checkout, relative to the repo root:
+            # `export/airdrop/<profile>.json` for the default port, and inside the overridden
+            # export tree (`.anvil/<port>/export/airdrop/<profile>.json`) otherwise. It is not a
+            # path in the frontend repo; the frontend bundles its own copy.
+            "snapshotFile": f"{os.path.relpath(airdrop_dir, ROOT)}/{profile}.json",
         },
         "coreParams": metadata["coreParams"],
         "params": metadata["params"],
@@ -711,7 +716,6 @@ def main() -> int:
         (abis_dir / f"{name}.json").write_text(text)
 
     # ---- airdrop snapshot copy ----
-    airdrop_dir = EXPORT_DIR / "airdrop"
     airdrop_dir.mkdir(parents=True, exist_ok=True)
     (airdrop_dir / f"{profile}.json").write_bytes(snapshot_data)
 

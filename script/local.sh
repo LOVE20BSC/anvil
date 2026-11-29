@@ -97,10 +97,12 @@ load_params() {
     export RPC_URL="http://${ANVIL_HOST}:${ANVIL_PORT}"
     if [ "$ANVIL_PORT" = "$DEFAULT_ANVIL_PORT" ]; then
         ANVIL_DIR="$ROOT/.anvil"
-        EXPORT_DIR="$ROOT/export"
+        EXPORT_DIR="${EXPORT_DIR:-$ROOT/export}"
     else
         ANVIL_DIR="$ROOT/.anvil/$ANVIL_PORT"
-        EXPORT_DIR="$ANVIL_DIR/export"
+        # The export directory can be overridden explicitly so a verification produced on a
+        # non-default port can be published as the repository's default `export/` (README §5).
+        EXPORT_DIR="${EXPORT_DIR:-$ANVIL_DIR/export}"
         AIRDROP_SNAPSHOT_FILE="${ANVIL_DIR#"$ROOT"/}/${PROFILE}.airdrop.json"
         export FOUNDRY_OUT="$ANVIL_DIR/out"
         export FOUNDRY_CACHE_PATH="$ANVIL_DIR/cache"

@@ -273,6 +273,12 @@ export/
 }
 ```
 
+`snapshotFile` is the snapshot's path **in this repository**, relative to the repo root:
+`export/airdrop/<profile>.json` for the default port, or
+`.anvil/<port>/export/airdrop/<profile>.json` when the export directory is overridden (next
+subsection). It is not a path in the frontend repository; the frontend bundles its own copy of the
+snapshot.
+
 `deployer`, `params.*` and `uniswapV2.feeTo` are data, not an echo of the shell that happened to run
 `make export`: `export.py` takes the deployer from the deploy broadcast receipts (and asserts it
 agrees with `DEPLOYER_ADDRESS` when that is set), uses the public profile values recorded by
@@ -302,6 +308,28 @@ excludes generated exports.
 Run `make bootstrap` on a fresh chain to regenerate an export that predates these records.
 Use committed sources for an export ready to commit. The frontend can check a draft export with
 `pnpm abis:check --allow-working-tree`.
+
+### Publishing a non-default-port verification as the default export
+
+The committed `export/` was produced on port **8698**, not on the default 8545: `export/VERIFIED.md`
+records `rpc = http://127.0.0.1:8698`, and its Reproduce section says `make bootstrap PORT=8698`. A
+plain `make bootstrap PORT=8698` writes `.anvil/8698/export/`, so publishing that run as the
+repository's default export means pointing `EXPORT_DIR` at `export/`. The override is honoured by
+every subcommand and inherited by `script/verify.sh`, so both the artifacts and the report land in
+the default export:
+
+```bash
+# from anvil/: fresh chain on 8698, artifacts published straight into export/
+EXPORT_DIR="$PWD/export" make bootstrap PORT=8698
+# re-run only the checks against that still-running 8698 chain (rewrites export/VERIFIED.md)
+EXPORT_DIR="$PWD/export" make verify PORT=8698
+```
+
+Use a free port (`make bootstrap` refuses to reuse a running chain); 8698 was chosen so the
+developer's 8545 chain is never touched. Apart from the report's `rpc` and timestamp, the artifacts
+are what any fresh-chain bootstrap produces, and the deployment JSON keeps its canonical
+`rpcUrl` (`http://127.0.0.1:8545`). The recorded provenance follows the commits actually used; see
+"Pinned siblings" for why it can differ from the current HEAD.
 
 ---
 
@@ -402,6 +430,23 @@ make pin-lock                                # bump: rewrite siblings.lock from 
 
 `siblings.lock` records seven `url`/`sha` pairs for the pinned mode. Each deployment records its
 actual selected sources under `provenance.repos` in its exported `deployments/anvil31337_dev.json`.
+
+Two consequences are expected in a committed export and are easy to misread as drift:
+
+* **The pin can lag the live HEAD of a sibling, so an exported ABI can differ from a HEAD build.**
+  ABI arrays are captured from the pinned build. A getter's **input names** are part of the ABI JSON
+  but not of the selector or the calldata encoding: core `64346e8` named the `lastMajorStakeRound`
+  getter inputs after this repo pinned `c40d470`, so `export/abis/Stake.json` has unnamed inputs
+  while a build of live core HEAD names them. A whole-file ABI diff against a live HEAD build is
+  therefore not by itself a drift bug; compare selectors/encoding, or bump the pin, re-export and
+  commit the result.
+* **Anvil's own provenance is the commit that produced the export, not the current HEAD.**
+  `script/export.py` hashes Anvil's sources with `export/` excluded, so a commit that only adds the
+  exported files does not appear: the committed export was produced at `00519a3` and committed in
+  `c9eee36`, which is why its `provenance.repos.anvil` says `00519a3` while the repo HEAD is
+  `c9eee36`. Re-running `make bootstrap` from any later commit records that commit in the fresh
+  export; a provenance mismatch against the committed file is expected, not a missing step. To
+  reproduce the committed provenance, check out the commit named in `provenance.repos.anvil` first.
 
 What differs in PINNED=1 (all of it inside `script/local.sh`; `PINNED=0` is the default path and
 keeps the old behaviour):
