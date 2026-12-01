@@ -878,7 +878,7 @@
   },
   {
     "type": "error",
-    "name": "NotProposalTarget",
+    "name": "NotProposalExecutor",
     "inputs": [
       {
         "name": "caller",
@@ -886,7 +886,7 @@
         "internalType": "address"
       },
       {
-        "name": "expectedTarget",
+        "name": "expectedExecutor",
         "type": "address",
         "internalType": "address"
       }

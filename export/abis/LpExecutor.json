@@ -3,7 +3,7 @@
     "type": "constructor",
     "inputs": [
       {
-        "name": "actionTargetAddress",
+        "name": "mintAddress",
         "type": "address",
         "internalType": "address"
       }
@@ -12,7 +12,7 @@
   },
   {
     "type": "function",
-    "name": "ACTION_TARGET_ADDRESS",
+    "name": "MEMBER_NFT_ADDRESS",
     "inputs": [],
     "outputs": [
       {
@@ -25,7 +25,7 @@
   },
   {
     "type": "function",
-    "name": "MEMBER_NFT_ADDRESS",
+    "name": "MINT_ADDRESS",
     "inputs": [],
     "outputs": [
       {
@@ -65,6 +65,32 @@
   {
     "type": "function",
     "name": "STAKE_ADDRESS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "SUBMIT_ADDRESS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "VOTE_ADDRESS",
     "inputs": [],
     "outputs": [
       {
@@ -989,6 +1015,32 @@
   },
   {
     "type": "error",
+    "name": "JoinNotOpen",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "actionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "currentRound",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "createdRound",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "MemberRewardPoolEmpty",
     "inputs": [
       {
@@ -1026,17 +1078,6 @@
   },
   {
     "type": "error",
-    "name": "NotActionTarget",
-    "inputs": [
-      {
-        "name": "caller",
-        "type": "address",
-        "internalType": "address"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "NotJoined",
     "inputs": [
       {
@@ -1064,6 +1105,28 @@
         "name": "memberId",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "NotSubmit",
+    "inputs": [
+      {
+        "name": "caller",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "NotVote",
+    "inputs": [
+      {
+        "name": "caller",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },

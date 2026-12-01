@@ -107,12 +107,15 @@ STAKE="$(json_addr STAKE_ADDRESS)"
 SUBMIT="$(json_addr SUBMIT_ADDRESS)"
 VOTE="$(json_addr VOTE_ADDRESS)"
 MINT="$(json_addr MINT_ADDRESS)"
-ACTION_TARGET="$(json_addr ACTION_TARGET_ADDRESS)"
 LP_EXECUTOR="$(json_addr LP_EXECUTOR_ADDRESS)"
 GROUP_ACTION_EXECUTOR="$(json_addr GROUP_ACTION_EXECUTOR_ADDRESS)"
 GROUP_SERVICE_EXECUTOR="$(json_addr GROUP_SERVICE_EXECUTOR_ADDRESS)"
 GROUP_ADMIN="$(json_addr GROUP_ADMIN_ADDRESS)"
 GROUP_CHAT="$(json_addr GROUP_CHAT_ADDRESS)"
+GOV_VOTED_BAN_SOURCE="$(json_addr GOV_VOTED_BAN_SOURCE_ADDRESS)"
+TOKEN_MAIN_MANAGER="$(json_addr TOKEN_MAIN_MANAGER_ADDRESS)"
+TOKEN_GOV_MANAGER="$(json_addr TOKEN_GOV_MANAGER_ADDRESS)"
+GROUP_ACTION_CHAT_MANAGER="$(json_addr GROUP_ACTION_CHAT_MANAGER_ADDRESS)"
 WETH="$(json_addr WETH_ADDRESS)"
 FACTORY="$(json_addr UNISWAP_V2_FACTORY_ADDRESS)"
 ROUTER="$(json_addr UNISWAP_V2_ROUTER02_ADDRESS)"
@@ -176,14 +179,71 @@ check "Submit.STAKE_ADDRESS()" "$STAKE" "$(call "$SUBMIT" 'STAKE_ADDRESS()(addre
 check "Mint.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" "$(call "$MINT" 'MEMBER_NFT_ADDRESS()(address)')"
 check "AirdropDistributor.LAUNCH_ADDRESS()" "$LAUNCH" "$(call "$DISTRIBUTOR" 'LAUNCH_ADDRESS()(address)')"
 check "AirdropDistributor.PHASE_ADDRESS()" "$PHASE" "$(call "$DISTRIBUTOR" 'PHASE_ADDRESS()(address)')"
-check "ActionTarget.MINT_ADDRESS()" "$MINT" "$(call "$ACTION_TARGET" 'MINT_ADDRESS()(address)')"
+check "LpExecutor.MINT_ADDRESS()" "$MINT" "$(call "$LP_EXECUTOR" 'MINT_ADDRESS()(address)')"
+check "LpExecutor.SUBMIT_ADDRESS()" "$SUBMIT" "$(call "$LP_EXECUTOR" 'SUBMIT_ADDRESS()(address)')"
+check "LpExecutor.VOTE_ADDRESS()" "$VOTE" "$(call "$LP_EXECUTOR" 'VOTE_ADDRESS()(address)')"
 check "LpExecutor.STAKE_ADDRESS()" "$STAKE" "$(call "$LP_EXECUTOR" 'STAKE_ADDRESS()(address)')"
-check "GroupActionExecutor.ACTION_TARGET_ADDRESS()" "$ACTION_TARGET" \
-    "$(call "$GROUP_ACTION_EXECUTOR" 'ACTION_TARGET_ADDRESS()(address)')"
+check "LpExecutor.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" "$(call "$LP_EXECUTOR" 'MEMBER_NFT_ADDRESS()(address)')"
+check "LpExecutor.PHASE_ADDRESS()" "$PHASE" "$(call "$LP_EXECUTOR" 'PHASE_ADDRESS()(address)')"
+check "LpExecutor.PAIR_FACTORY_ADDRESS()" "$FACTORY" "$(call "$LP_EXECUTOR" 'PAIR_FACTORY_ADDRESS()(address)')"
+check "GroupActionExecutor.MINT_ADDRESS()" "$MINT" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'MINT_ADDRESS()(address)')"
+check "GroupActionExecutor.SUBMIT_ADDRESS()" "$SUBMIT" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'SUBMIT_ADDRESS()(address)')"
+check "GroupActionExecutor.VOTE_ADDRESS()" "$VOTE" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'VOTE_ADDRESS()(address)')"
+check "GroupActionExecutor.STAKE_ADDRESS()" "$STAKE" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'STAKE_ADDRESS()(address)')"
+check "GroupActionExecutor.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'MEMBER_NFT_ADDRESS()(address)')"
+check "GroupActionExecutor.PHASE_ADDRESS()" "$PHASE" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'PHASE_ADDRESS()(address)')"
+check "GroupServiceExecutor.MINT_ADDRESS()" "$MINT" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'MINT_ADDRESS()(address)')"
+check "GroupServiceExecutor.SUBMIT_ADDRESS()" "$SUBMIT" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'SUBMIT_ADDRESS()(address)')"
+check "GroupServiceExecutor.VOTE_ADDRESS()" "$VOTE" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'VOTE_ADDRESS()(address)')"
+check "GroupServiceExecutor.STAKE_ADDRESS()" "$STAKE" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'STAKE_ADDRESS()(address)')"
+check "GroupServiceExecutor.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'MEMBER_NFT_ADDRESS()(address)')"
+check "GroupServiceExecutor.PHASE_ADDRESS()" "$PHASE" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'PHASE_ADDRESS()(address)')"
 check "GroupServiceExecutor.GROUP_ACTION_EXECUTOR_ADDRESS()" "$GROUP_ACTION_EXECUTOR" \
     "$(call "$GROUP_SERVICE_EXECUTOR" 'GROUP_ACTION_EXECUTOR_ADDRESS()(address)')"
+check "GroupServiceExecutor.LAUNCH_ADDRESS()" "$LAUNCH" \
+    "$(call "$GROUP_SERVICE_EXECUTOR" 'LAUNCH_ADDRESS()(address)')"
 check "GroupChat.GROUP_ADDRESS()" "$MEMBER_NFT" "$(call "$GROUP_CHAT" 'GROUP_ADDRESS()(address)')"
 check "GroupChat.GROUP_ADMIN_ADDRESS()" "$GROUP_ADMIN" "$(call "$GROUP_CHAT" 'GROUP_ADMIN_ADDRESS()(address)')"
+
+check_manager() {
+    local contract="$1" manager="$2"
+    check "$contract.GROUP_CHAT_ADDRESS()" "$GROUP_CHAT" \
+        "$(call "$manager" 'GROUP_CHAT_ADDRESS()(address)')"
+    check "$contract.GROUP_ADDRESS()" "$MEMBER_NFT" \
+        "$(call "$manager" 'GROUP_ADDRESS()(address)')"
+    check "$contract.BAN_SOURCE_ADDRESS()" "$GOV_VOTED_BAN_SOURCE" \
+        "$(call "$manager" 'BAN_SOURCE_ADDRESS()(address)')"
+    check "$contract.BEFORE_POST_PLUGIN_ADDRESS()" "$GROUP_CHAT_BEFORE_POST_PLUGIN_ADDRESS" \
+        "$(call "$manager" 'BEFORE_POST_PLUGIN_ADDRESS()(address)')"
+    check "$contract.AFTER_POST_PLUGIN_ADDRESS()" "$GROUP_CHAT_AFTER_POST_PLUGIN_ADDRESS" \
+        "$(call "$manager" 'AFTER_POST_PLUGIN_ADDRESS()(address)')"
+    check "$contract.STAKE_ADDRESS()" "$STAKE" \
+        "$(call "$manager" 'STAKE_ADDRESS()(address)')"
+    check "$contract.LAUNCH_ADDRESS()" "$LAUNCH" \
+        "$(call "$manager" 'LAUNCH_ADDRESS()(address)')"
+    check "$contract.PHASE_ADDRESS()" "$PHASE" \
+        "$(call "$manager" 'PHASE_ADDRESS()(address)')"
+}
+
+check_manager "TokenMainManager" "$TOKEN_MAIN_MANAGER"
+check_manager "TokenGovManager" "$TOKEN_GOV_MANAGER"
+check_manager "GroupActionChatManager" "$GROUP_ACTION_CHAT_MANAGER"
+check "GroupActionChatManager.GROUP_ACTION_EXECUTOR_ADDRESS()" "$GROUP_ACTION_EXECUTOR" \
+    "$(call "$GROUP_ACTION_CHAT_MANAGER" 'GROUP_ACTION_EXECUTOR_ADDRESS()(address)')"
+check "GroupActionChatManager.RECENT_ROUNDS()" "$GROUP_CHAT_ACTION_RECENT_ROUNDS" \
+    "$(call "$GROUP_ACTION_CHAT_MANAGER" 'RECENT_ROUNDS()(uint256)')"
 
 # ------------------------------------------------------------------------------------------------
 # 4. phase (must be 1 on a fresh bootstrap; a long-running local chain may be higher)
@@ -353,9 +413,8 @@ printf '  \033[0;32mPASS\033[0m ETH balances of %s seeded accounts >= %s wei\n' 
 
 check "Multicall3.getBlockNumber() > 0" "true" \
     "$(gt "$(call "$MULTICALL3" 'getBlockNumber()(uint256)')" 0 && echo true || echo false)"
-# GroupActionExecutor has no SPLITS() getter any more (../action 652c270 took the verification-open
-# schedule out of the contract and its constructor now takes only actionTarget), so there is nothing
-# to re-check here.
+# Executor round derivation now reads Phase directly. The six immutable Core bindings and
+# GroupServiceExecutor's GroupAction dependency are checked above.
 
 # ------------------------------------------------------------------------------------------------
 # report

@@ -21,15 +21,15 @@
   "repos": {
     "core": {
       "url": "https://github.com/LOVE20BSC/core.git",
-      "sha": "c40d4700889fb5b268538e5026e3febfeb0b1e9f"
+      "sha": "644aaebf857a0ab5c618a1874853993566f7e4c2"
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "31548e3377b4df448eb9d1609cb225306f890b2c"
+      "sha": "7a7f2a3dca7c9ba5eccfb31a780e5cff67e3fb5e"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",
-      "sha": "46650c421aafce02ea3f2c0784b1d6a4e929dc42"
+      "sha": "bd7f1d62924fd239d0468ea1871362027832b771"
     },
     "libs": {
       "url": "https://github.com/LOVE20BSC/libs.git",

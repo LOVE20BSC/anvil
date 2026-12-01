@@ -77,7 +77,7 @@ The other ABI artifacts come from the deployment's own Foundry output.
 | 5 | fresh guard | `make fresh` | deployer nonce 0 + no Multicall3 (bootstrap also requires block 0); fails loudly on a used chain |
 | 6 | Multicall3 | `make multicall3` | `0xcA11bde05977b3631167028862bE2a173976CA11` from the upstream pre-signed tx |
 | 7 | linked libraries | `make libraries` | libraries required by the selected Action source and their address book |
-| 8 | deploy | `make deploy` | WETH, UniswapV2, core (8 incl. `AirdropDistributor`), action (4), group-chat (12), periphery/tools (2, appended last) |
+| 8 | deploy | `make deploy` | WETH, UniswapV2, core (8 incl. `AirdropDistributor`), action (3), group-chat (11), periphery/tools (2, appended last) |
 | 9 | seed | `make seed` | advance to the genesis claim round, airdrop claims, 5 MemberNFTs, liquidity + governance stake, ETH top-ups |
 | 10 | export | `make export` | deployment JSON, ABIs and snapshot for the selected port, after rechecking the nonce sequence |
 | 11 | verify | `make verify` | `cast` assertions in the selected port's `VERIFIED.md`, with a nonzero exit on failure |
@@ -109,11 +109,10 @@ Stake
 Submit
 Vote
 Mint
-ActionTarget
 LpExecutor
 GroupActionExecutor             linked against GroupActionJoin, GroupActionManager, GroupActionVerify,
                                 GroupActionRewards
-GroupServiceExecutor            linked against GroupServiceMemberRewards, GroupServiceShareRewards
+GroupServiceExecutor            linked against GroupServiceMemberRewards, GroupServiceRecipients
 GroupAdmin
 GroupChat
 GroupChatBanList
@@ -124,8 +123,7 @@ GroupMemberScope
 GroupJoinScopeSource
 TokenMainManager
 TokenGovManager
-TokenActionGovManager
-TokenActionMainManager
+GroupActionChatManager          bound to GroupActionExecutor and the 3-round voting window
 BatchTransfer                   ← start of DeployLocal's appended periphery/tools block
 LOVE20Hub(Stake)
 ```
@@ -162,74 +160,35 @@ Phase 8 → AirdropDistributor.
 
 ---
 
-## 4. Historical address book (four-library deployment)
+## 4. Address-book transition
 
-This snapshot records the earlier four-library deployment. Current source uses six action libraries.
-`make bootstrap` redeploys them and regenerates the address book and [verification report](export/VERIFIED.md).
+The committed `export/` describes the executor-direct deployment and has a fixed address-key set
+covered by the Python regression tests. It includes every library declared by `linkReferences` in
+the final `GroupActionExecutor` and `GroupServiceExecutor` artifacts. Read that generated set from
+the final build instead of carrying an address count forward. The export no longer contains a shared
+action target or the two action-scoped managers, and it adds
+`GROUP_ACTION_CHAT_MANAGER_ADDRESS`.
 
-Fresh chain, deterministic: the same command produces the same addresses, because anvil account #0
-starts at nonce 0 and the transaction order is fixed.
+Do not patch addresses in the export by hand. Run an isolated fresh deployment, then replace the
+export from the generated address book and verification report.
 
-| key | contract | address | block |
-|---|---|---|---|
-| `MULTICALL3_ADDRESS` | Multicall3 | `0xcA11bde05977b3631167028862bE2a173976CA11` | 1 |
-| `GROUP_ACTION_JOIN_LIBRARY_ADDRESS` | GroupActionJoin | `0x5FbDB2315678afecb367f032d93F642f64180aa3` | 2 |
-| `GROUP_ACTION_MANAGER_LIBRARY_ADDRESS` | GroupActionManager | `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512` | 3 |
-| `GROUP_ACTION_VERIFY_LIBRARY_ADDRESS` | GroupActionVerify | `0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0` | 4 |
-| `GROUP_RECIPIENTS_LIBRARY_ADDRESS` | GroupRecipients | `0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9` | 5 |
-| `WETH_ADDRESS` | WETH9 | `0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9` | 6 |
-| `UNISWAP_V2_FACTORY_ADDRESS` | UniswapV2Factory | `0x5FC8d32690cc91D4c39d9d3abcBD16989F875707` | 7 |
-| `UNISWAP_V2_ROUTER02_ADDRESS` | UniswapV2Router02 | `0x0165878A594ca255338adfa4d48449f69242Eb8F` | 8 |
-| `UNISWAP_V2_PAIR_ADDRESS` | UniswapV2Pair | `0x3FC12a5abAe69C8Eee58C37cEDC266751507620D` | 11 |
-| `AIRDROP_DISTRIBUTOR_ADDRESS` | AirdropDistributor | `0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6` | 10 |
-| `LOVE20_TOKEN_ADDRESS` | LOVE20Token | `0x8aCd85898458400f7Db866d53FCFF6f0D49741FF` | 11 |
-| `PHASE_ADDRESS` | Phase | `0xa513E6E4b8f2a923D98304ec87F64353C4D5C853` | 9 |
-| `LAUNCH_ADDRESS` | Launch | `0x8A791620dd6260079BF849Dc5567aDC3F2FdC318` | 11 |
-| `MEMBER_NFT_ADDRESS` | MemberNFT | `0x610178dA211FEF7D417bC0e6FeD39F05609AD788` | 12 |
-| `STAKE_ADDRESS` | Stake | `0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e` | 13 |
-| `SUBMIT_ADDRESS` | Submit | `0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0` | 14 |
-| `VOTE_ADDRESS` | Vote | `0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82` | 15 |
-| `MINT_ADDRESS` | Mint | `0x9A676e781A523b5d0C0e43731313A708CB607508` | 16 |
-| `ACTION_TARGET_ADDRESS` | ActionTarget | `0x0B306BF915C4d645ff596e518fAf3F9669b97016` | 17 |
-| `LP_EXECUTOR_ADDRESS` | LpExecutor | `0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1` | 18 |
-| `GROUP_ACTION_EXECUTOR_ADDRESS` | GroupActionExecutor | `0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE` | 19 |
-| `GROUP_SERVICE_EXECUTOR_ADDRESS` | GroupServiceExecutor | `0x68B1D87F95878fE05B998F19b66F4baba5De1aed` | 20 |
-| `GROUP_ADMIN_ADDRESS` | GroupAdmin | `0x3Aa5ebB10DC797CAC828524e59A333d0A371443c` | 21 |
-| `GROUP_CHAT_ADDRESS` | GroupChat | `0xc6e7DF5E7b4f2A278906862b61205850344D4e7d` | 22 |
-| `GROUP_CHAT_BAN_LIST_ADDRESS` | GroupChatBanList | `0x59b670e9fA9D0A427751Af201D676719a970857b` | 23 |
-| `ADMIN_BAN_SOURCE_ADDRESS` | AdminBanSource | `0x4ed7c70F96B99c776995fB64377f0d4aB3B0e1C1` | 24 |
-| `GOV_VOTED_BAN_SOURCE_ADDRESS` | GovVotedBanSource | `0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44` | 25 |
-| `GROUP_MEMBER_ADDRESS` | GroupMember | `0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f` | 26 |
-| `GROUP_MEMBER_SCOPE_ADDRESS` | GroupMemberScope | `0x4A679253410272dd5232B3Ff7cF5dbB88f295319` | 27 |
-| `GROUP_JOIN_SCOPE_SOURCE_ADDRESS` | GroupJoinScopeSource | `0x7a2088a1bFc9d81c55368AE168C2C02570cB814F` | 28 |
-| `TOKEN_MAIN_MANAGER_ADDRESS` | TokenMainManager | `0x09635F643e140090A9A8Dcd712eD6285858ceBef` | 29 |
-| `TOKEN_GOV_MANAGER_ADDRESS` | TokenGovManager | `0xc5a5C42992dECbae36851359345FE25997F5C42d` | 30 |
-| `TOKEN_ACTION_GOV_MANAGER_ADDRESS` | TokenActionGovManager | `0x67d269191c92Caf3cD7723F116c85e6E9bf55933` | 31 |
-| `TOKEN_ACTION_MAIN_MANAGER_ADDRESS` | TokenActionMainManager | `0xE6E340D132b5f46d1e472DebcD681B2aBc16e57E` | 32 |
-| `BATCH_TRANSFER_ADDRESS` | BatchTransfer | `0xc3e53F4d16Ae77Db1c982e75a937B9f60FE63690` | 33 |
-| `HUB_ADDRESS` | LOVE20Hub | `0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB` | 34 |
+`siblings.lock` pins the accepted Core, Action and Group Chat commits together with the unchanged
+Libs, DEX, Periphery and Tools commits. `PINNED=1` builds and deploys from those clean source
+snapshots.
 
-Notes:
+**Addresses and block numbers are deterministic on a clean chain.** Bootstrap uses automine and
+`--slow` so every transaction gets exactly one block, numbered from 1. Two
+`make stop && make clean && make bootstrap` runs produce byte-identical
+`export/deployments/anvil31337_dev.json` (verify with `sha256sum`). The finished chain resumes
+1-second blocks; only *post-bootstrap* activity changes heights.
 
-* The first four CREATE nonces in this historical run belong to its **linked libraries**. The current
-  six-library deployment assigns later nonces to WETH and the following contracts.
-* `UniswapV2Pair` and `LOVE20Token` have no transaction of their own (created inside `Launch`'s
-  constructor), so their block is attributed to `Launch`.
-* **Addresses and block numbers are deterministic on a clean chain.** Bootstrap uses automine and
-  `--slow` so every transaction gets exactly one block, numbered from 1. Two
-  `make stop && make clean && make bootstrap` runs produce byte-identical
-  `export/deployments/anvil31337_dev.json` (verify with `sha256sum`). The finished chain resumes
-  1-second blocks; only *post-bootstrap* activity changes heights.
-* The deployer starts at CREATE nonce 0. There is deliberately no "start nonce" parameter: a
-  non-zero start is a bug, not a configuration choice (see `params/anvil31337_dev/accounts.params`).
-* `UniswapV2Factory`/`Router02`/`Pair` creation bytecode is **not recompiled** here: the published
-  dex artifacts are read and hash-checked against the constants in
-  `dex/script/deploy/DeployUniswapV2.s.sol` (`PAIR_INIT_CODE_HASH`, `FACTORY_CREATION_HASH`,
-  `ROUTER_CREATION_HASH`), because the Pair init-code hash is embedded in the Router.
-* `WETH9Configurable` is **not** one of those artifacts: its source
-  (`dex/script/WETH9Configurable.sol`) is imported and compiled by this repo, and `DeployLocal`
-  deploys it with `new WETH9Configurable(...)`. No WETH bytecode is read from `dex/build`; the
-  source is read-only, the compilation is ours.
+The deployer starts at CREATE nonce 0. There is deliberately no "start nonce" parameter: a non-zero
+start is a bug, not a configuration choice (see `params/anvil31337_dev/accounts.params`).
+`UniswapV2Factory`/`Router02`/`Pair` creation bytecode is **not recompiled** here: the published dex
+artifacts are read and hash-checked against the constants in
+`dex/script/deploy/DeployUniswapV2.s.sol` (`PAIR_INIT_CODE_HASH`, `FACTORY_CREATION_HASH`,
+`ROUTER_CREATION_HASH`), because the Pair init-code hash is embedded in the Router.
+`WETH9Configurable` is compiled from `dex/script/WETH9Configurable.sol` and deployed by this repo.
 
 ---
 
@@ -291,10 +250,11 @@ the chain value and the exported value. Missing inputs fail the export instead o
 override starts the chain elsewhere.
 
 ABIs exported: `MemberNFT`, `LOVE20Token`, `Launch`, `Stake`, `Submit`, `Vote`, `Mint`, `Phase`,
-`AirdropDistributor`, `ActionTarget`, `LpExecutor`,
+`AirdropDistributor`, `LpExecutor`,
 `GroupActionExecutor`, `GroupServiceExecutor`, `GroupChat`, `UniswapV2Router02`,
 `UniswapV2Factory`, `UniswapV2Pair`, `Multicall3`, plus `WETH9` (the UI needs
-`deposit()`/`withdraw()`), `BatchTransfer` (tools) and `LOVE20Hub` (periphery).
+`deposit()`/`withdraw()`), `GroupActionChatManager`, `BatchTransfer` (tools) and `LOVE20Hub`
+(periphery).
 
 `make deploy` saves the ABI arrays, public profile metadata, and the SHA-256 of the airdrop fixture
 that Forge read. `make seed` uses the same fixture and records its account and member counts after
@@ -370,8 +330,8 @@ until a fresh deployment and export; changing the configuration cannot alter an 
 ## 7. Linked libraries
 
 `make libraries` compiles the selected Action source without library addresses and reads the
-link references from the two executor artifacts. The Action commit in `siblings.lock` uses six
-libraries. `DeployLibraries.s.sol` creates each required library and writes its address to
+link references from the two executor artifacts. That generated set defines the linked libraries in
+the export. `DeployLibraries.s.sol` creates each required library and writes its address to
 `libraries.json` in the selected port's export.
 
 `make deploy` checks the library names required by the selected source and the chain ID, then
@@ -556,7 +516,7 @@ Headline values from the verified run:
 | check | value |
 |---|---|
 | chain id | `31337` |
-| code present | all 38 exported addresses |
+| code present | every address recorded by that run's export |
 | `Phase.currentPhase()` | `2` on the committed run (the seed advanced to the genesis claim round; the chain mines every second afterwards) |
 | `Phase.ORIGIN_PHASE_BLOCKS()` | `120` (= 2 min per phase at `--block-time 1`) |
 | `MemberNFT.totalSupply()` | `5` |
@@ -685,7 +645,7 @@ anvil/
 ├── script/
 │   ├── local.sh                 orchestrator (preflight|fixture|anvil|stop|multicall3|libraries|deploy|seed|export|verify|build|clean|bootstrap)
 │   ├── pin-siblings.sh          make pin / pin-status / unpin / pin-lock (see "Pinned siblings")
-│   ├── DeployLibraries.s.sol    deploys the 4 link targets first
+│   ├── DeployLibraries.s.sol    deploys the link targets first
 │   ├── DeployLocal.s.sol        WETH + UniswapV2 + core (incl. AirdropDistributor) + action + group-chat
 │   │                            + periphery/tools (BatchTransfer, LOVE20Hub — appended last)
 │   ├── SeedFlow.s.sol           round advance, claims, MemberNFTs, liquidity via Stake, ETH top-ups

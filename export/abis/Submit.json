@@ -184,6 +184,35 @@
   },
   {
     "type": "function",
+    "name": "proposalExecutor",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "proposalId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "executor",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "executorMode",
+        "type": "uint8",
+        "internalType": "enum ExecutorMode"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "proposalIdBySubmitterId",
     "inputs": [
       {
@@ -296,7 +325,7 @@
   },
   {
     "type": "function",
-    "name": "proposalIdsByAuthorByTarget",
+    "name": "proposalIdsByAuthorByExecutor",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -309,7 +338,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "target",
+        "name": "executor",
         "type": "address",
         "internalType": "address"
       },
@@ -345,7 +374,7 @@
   },
   {
     "type": "function",
-    "name": "proposalIdsByTarget",
+    "name": "proposalIdsByExecutor",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -353,7 +382,7 @@
         "internalType": "address"
       },
       {
-        "name": "target",
+        "name": "executor",
         "type": "address",
         "internalType": "address"
       },
@@ -446,14 +475,14 @@
                 "internalType": "string"
               },
               {
-                "name": "target",
+                "name": "executor",
                 "type": "address",
                 "internalType": "address"
               },
               {
-                "name": "targetMode",
+                "name": "executorMode",
                 "type": "uint8",
-                "internalType": "enum TargetMode"
+                "internalType": "enum ExecutorMode"
               },
               {
                 "name": "creationData",
@@ -463,35 +492,6 @@
             ]
           }
         ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "proposalTarget",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "proposalId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "target",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "targetMode",
-        "type": "uint8",
-        "internalType": "enum TargetMode"
       }
     ],
     "stateMutability": "view"
@@ -582,7 +582,7 @@
   },
   {
     "type": "function",
-    "name": "submitInfosByTarget",
+    "name": "submitInfosByExecutor",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -595,7 +595,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "target",
+        "name": "executor",
         "type": "address",
         "internalType": "address"
       },
@@ -671,14 +671,14 @@
             "internalType": "string"
           },
           {
-            "name": "target",
+            "name": "executor",
             "type": "address",
             "internalType": "address"
           },
           {
-            "name": "targetMode",
+            "name": "executorMode",
             "type": "uint8",
-            "internalType": "enum TargetMode"
+            "internalType": "enum ExecutorMode"
           },
           {
             "name": "creationData",
@@ -754,16 +754,16 @@
         "internalType": "uint256"
       },
       {
-        "name": "target",
+        "name": "executor",
         "type": "address",
         "indexed": false,
         "internalType": "address"
       },
       {
-        "name": "targetMode",
+        "name": "executorMode",
         "type": "uint8",
         "indexed": false,
-        "internalType": "enum TargetMode"
+        "internalType": "enum ExecutorMode"
       },
       {
         "name": "creationData",
@@ -819,10 +819,10 @@
   },
   {
     "type": "error",
-    "name": "CallbackTargetNotContract",
+    "name": "CallbackExecutorNotContract",
     "inputs": [
       {
-        "name": "target",
+        "name": "executor",
         "type": "address",
         "internalType": "address"
       }
@@ -999,7 +999,7 @@
   },
   {
     "type": "error",
-    "name": "ZeroTargetAddress",
+    "name": "ZeroExecutorAddress",
     "inputs": []
   },
   {

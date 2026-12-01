@@ -1,11 +1,9 @@
-# action — ActionTarget / LpExecutor / GroupActionExecutor / GroupServiceExecutor.
+# action — LpExecutor / GroupActionExecutor / GroupServiceExecutor.
 #
 # No numeric parameter is configured here any more. Until ../action 652c270, GroupActionExecutor
-# took a `uint256[] splits` constructor argument (the verification-open schedule: rank 1 opens at the
-# start of the verification phase, rank k>=2 at splits[k-2]); that schedule has been removed from the
-# contract, so the constructor is now `(actionTarget)` only and GROUP_ACTION_SPLITS is gone from this
-# file, script/DeployLocal.s.sol, script/export.py, script/verify.sh and the exported
-# `params.groupActionSplits` key. Do not re-add it unless the sibling repo reintroduces the concept.
+# took a `uint256[] splits` constructor argument. The split schedule is gone, and executors now derive
+# their Core bindings directly from Mint. GroupServiceExecutor is constructed from the deployed
+# GroupActionExecutor and derives the same graph from it.
 #
 # The six GroupActionExecutor / GroupServiceExecutor libraries are NOT configured here: their
 # addresses are compile-time link targets, so they cannot come from a params file that is read after

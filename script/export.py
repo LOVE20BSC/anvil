@@ -57,7 +57,6 @@ CONTRACTS = {
     "Submit": ("SUBMIT_ADDRESS", "core"),
     "Vote": ("VOTE_ADDRESS", "core"),
     "Mint": ("MINT_ADDRESS", "core"),
-    "ActionTarget": ("ACTION_TARGET_ADDRESS", "action"),
     "LpExecutor": ("LP_EXECUTOR_ADDRESS", "action"),
     "GroupActionExecutor": ("GROUP_ACTION_EXECUTOR_ADDRESS", "action"),
     "GroupServiceExecutor": ("GROUP_SERVICE_EXECUTOR_ADDRESS", "action"),
@@ -71,8 +70,7 @@ CONTRACTS = {
     "GroupJoinScopeSource": ("GROUP_JOIN_SCOPE_SOURCE_ADDRESS", "group-chat"),
     "TokenMainManager": ("TOKEN_MAIN_MANAGER_ADDRESS", "group-chat"),
     "TokenGovManager": ("TOKEN_GOV_MANAGER_ADDRESS", "group-chat"),
-    "TokenActionGovManager": ("TOKEN_ACTION_GOV_MANAGER_ADDRESS", "group-chat"),
-    "TokenActionMainManager": ("TOKEN_ACTION_MAIN_MANAGER_ADDRESS", "group-chat"),
+    "GroupActionChatManager": ("GROUP_ACTION_CHAT_MANAGER_ADDRESS", "group-chat"),
     # periphery / tools (appended to DeployLocal's sequence, see that file's Order note)
     "BatchTransfer": ("BATCH_TRANSFER_ADDRESS", "tools"),
     "LOVE20Hub": ("HUB_ADDRESS", "periphery"),
@@ -97,8 +95,8 @@ ABI_SOURCES = {
         name: BUILD_OUT / f"{name}.sol" / f"{name}.json"
         for name in (
             "AirdropDistributor", "LOVE20Token", "Phase", "Launch", "MemberNFT", "Stake",
-            "Submit", "Vote", "Mint", "ActionTarget", "LpExecutor", "GroupActionExecutor",
-            "GroupServiceExecutor", "GroupChat", "BatchTransfer", "LOVE20Hub",
+            "Submit", "Vote", "Mint", "LpExecutor", "GroupActionExecutor", "GroupServiceExecutor",
+            "GroupChat", "GroupActionChatManager", "BatchTransfer", "LOVE20Hub",
         )
     },
     **{name: DEX_BUILD / path for name, path in DEX_ABI_SOURCES.items()},
@@ -531,6 +529,15 @@ def main() -> int:
     if not addresses:
         fail(f"missing {addresses_path} - run `make deploy` first")
     chain_id = int(addresses.pop("chainId"))
+    expected_address_keys = {key for key, _ in CONTRACTS.values()}
+    actual_address_keys = set(addresses)
+    if actual_address_keys != expected_address_keys:
+        missing = sorted(expected_address_keys - actual_address_keys)
+        unexpected = sorted(actual_address_keys - expected_address_keys)
+        fail(
+            f"{addresses_path} has an unexpected address-key set; "
+            f"missing={missing}, unexpected={unexpected}. Run a fresh deployment and export."
+        )
     inputs = load_deployment_inputs(chain_id, profile)
     metadata = inputs["metadata"]
     abi_texts = {name: json.dumps(abi, indent=2) + "\n" for name, abi in inputs["abis"].items()}
@@ -712,6 +719,9 @@ def main() -> int:
 
     # ---- ABIs ----
     abis_dir.mkdir(parents=True, exist_ok=True)
+    for stale_abi in abis_dir.glob("*.json"):
+        if stale_abi.stem not in abi_texts:
+            stale_abi.unlink()
     for name, text in abi_texts.items():
         (abis_dir / f"{name}.json").write_text(text)
 

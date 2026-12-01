@@ -1,4 +1,4 @@
-# group-chat — GroupAdmin / GroupChat / ban+scope sources / 4 managers.
+# group-chat — GroupAdmin / GroupChat / ban+scope sources / 3 managers.
 #
 # Both plugin slots are REQUIRED keys in the sibling deploy script: the zero address means "not
 # mounted", and a missing key must not be conflated with "chose not to mount" (that is why the

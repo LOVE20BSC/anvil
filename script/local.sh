@@ -274,6 +274,15 @@ rpc_chain_id() {
     cast chain-id --rpc-url "$RPC_URL" 2>/dev/null || true
 }
 
+pid_matches_anvil_endpoint() {
+    local pid="$1" command
+    command="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+    [[ "$command" == *anvil* ]] \
+        && [[ "$command" == *"--chain-id ${CHAIN_ID}"* ]] \
+        && [[ "$command" == *"--host ${ANVIL_HOST}"* ]] \
+        && [[ "$command" == *"--port ${ANVIL_PORT}"* ]]
+}
+
 # The bootstrap deploys in automine mode (one transaction == one block), which makes the exported
 # block numbers deterministic as well as the addresses. The frontend and the phase clock need the
 # profile's 1s interval mining, so it is switched on only AFTER export/verify. `make anvil` (the
@@ -321,7 +330,7 @@ cmd_anvil() {
             read -r pid rec_host rec_port <"$ANVIL_PID_FILE" || true
         fi
         if [ -n "$pid" ] && [ "$rec_host" = "$ANVIL_HOST" ] && [ "$rec_port" = "$ANVIL_PORT" ] \
-            && kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o comm= 2>/dev/null | grep -q anvil; then
+            && pid_matches_anvil_endpoint "$pid"; then
             ok "chain started by this repo is still running (pid $pid) - reusing it"
             return 0
         fi
@@ -369,10 +378,15 @@ cmd_stop() {
     load_params
     step "stop anvil (chain ${CHAIN_ID} on ${RPC_URL})"
     if [ -f "$ANVIL_PID_FILE" ]; then
-        local pid _host _port
-        read -r pid _host _port <"$ANVIL_PID_FILE" || true
-        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-            kill "$pid" && ok "stopped pid $pid"
+        local pid rec_host rec_port
+        read -r pid rec_host rec_port <"$ANVIL_PID_FILE" || true
+        if [ -n "$pid" ] && [ "$rec_host" = "$ANVIL_HOST" ] && [ "$rec_port" = "$ANVIL_PORT" ] \
+            && kill -0 "$pid" 2>/dev/null; then
+            if pid_matches_anvil_endpoint "$pid"; then
+                kill "$pid" && ok "stopped pid $pid"
+            else
+                warn "pid $pid is running but is not this repo's anvil for ${ANVIL_HOST}:${ANVIL_PORT}; leaving it alone"
+            fi
         else
             warn "pid $pid is not running"
         fi
@@ -569,7 +583,7 @@ cmd_deploy() {
         >"$ANVIL_DIR/deploy.log" 2>&1 \
         || { grep -v '^\s*$' "$ANVIL_DIR/deploy.log" | tail -40 >&2; die "deployment failed (see ${ANVIL_DIR#"$ROOT"/}/deploy.log)"; }
     python3 "$ROOT/script/export.py" --record-deployment "$CHAIN_ID" <"$sources"
-    grep -E "^(WETH|UniswapV2|Airdrop|Phase|Launch|MemberNFT|Stake|Submit|Vote|Mint|ActionTarget|LpExecutor|Group|Token|BatchTransfer|LOVE20Hub)" \
+    grep -E "^(WETH|UniswapV2|Airdrop|Phase|Launch|MemberNFT|Stake|Submit|Vote|Mint|LpExecutor|Group|Token|BatchTransfer|LOVE20Hub)" \
         "$ANVIL_DIR/deploy.log" | sed 's/^/  /' || true
     ok "deployed; address book written to $ADDRESSES_JSON_FILE"
 }
