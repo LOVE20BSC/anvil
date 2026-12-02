@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Independent post-deployment verification.
 #
-# Every check is a `cast call` / `cast code` against the live node - nothing is read back from the
-# deployment scripts' own logs, so a script that lies cannot make this pass. The address list comes
-# from the selected chain's export, which is what the frontend consumes.
+# Contract checks use `cast call` / `cast code` against the live node - nothing is read back from the
+# deployment scripts' own logs, so a script that lies cannot make this pass. The exact 36-entry
+# address schema comes from the selected chain's export, which is what the frontend consumes. Each
+# runtime bytecode read also produces a Keccak-256 fingerprint for the report.
 #
 # Writes the actual values to VERIFIED.md in the export and exits non-zero if anything fails.
 set -uo pipefail
@@ -15,6 +16,8 @@ PROFILE="${PROFILE:-anvil31337_dev}"
 PARAMS_DIR="$ROOT/params/$PROFILE"
 # shellcheck source=script/lib/params.sh
 source "$ROOT/script/lib/params.sh"
+# shellcheck source=script/lib/runtime-code.sh
+source "$ROOT/script/lib/runtime-code.sh"
 for f in network accounts dex multicall3 airdrop core action group-chat seed; do
     params_load "$PARAMS_DIR/$f.params"
 done
@@ -25,6 +28,13 @@ if [ "$ANVIL_PORT" = "8545" ]; then
 else
     EXPORT_DIR="${EXPORT_DIR:-$ROOT/.anvil/$ANVIL_PORT/export}"
     PORT_ARG=" PORT=$ANVIL_PORT"
+fi
+if [ "${PINNED:-0}" = "1" ]; then
+    PINNED_ARG=" PINNED=1"
+    SOURCE_MODE="PINNED=1 (pinned sibling worktrees)"
+else
+    PINNED_ARG=""
+    SOURCE_MODE="PINNED=0 (live sibling checkouts)"
 fi
 JSON="$EXPORT_DIR/deployments/$PROFILE.json"
 REPORT="$EXPORT_DIR/VERIFIED.md"
@@ -66,12 +76,6 @@ check_gt() {
 }
 
 call() { cast call "$1" "$2" "${@:3}" --rpc-url "$RPC_URL" 2>/dev/null | awk '{print $1}'; }
-code_size() {
-    local code
-    code="$(cast code "$1" --rpc-url "$RPC_URL" 2>/dev/null)"
-    [ "$code" = "0x" ] && { echo 0; return; }
-    echo $(( (${#code} - 2) / 2 ))
-}
 json_addr() { python3 -c "import json;print(json.load(open('$JSON'))['addresses']['$1'])"; }
 # json_path <key>... -> the value at that path in the export, one JSON token per line.
 json_path() {
@@ -97,6 +101,17 @@ say "==> verify ($PROFILE @ $RPC_URL)"
 chain_id="$(cast chain-id --rpc-url "$RPC_URL")"
 block_number="$(cast block-number --rpc-url "$RPC_URL")"
 check "chain id" "$CHAIN_ID" "$chain_id"
+
+CODE_BINDINGS=""
+CODE_BINDINGS_OK=0
+if code_bindings="$(python3 "$ROOT/script/export.py" --code-bindings "$JSON" 2>&1)"; then
+    CODE_BINDINGS="$code_bindings"
+    CODE_BINDINGS_OK=1
+else
+    FAILED=1
+    printf '  \033[0;31mFAIL\033[0m deployment address table cannot be parsed as the 36-entry schema\n'
+    printf '%s\n' "$code_bindings"
+fi
 
 TOKEN="$(json_addr LOVE20_TOKEN_ADDRESS)"
 DISTRIBUTOR="$(json_addr AIRDROP_DISTRIBUTOR_ADDRESS)"
@@ -126,23 +141,46 @@ MULTICALL3="$(json_addr MULTICALL3_ADDRESS)"
 # 1. code at every exported address
 # ------------------------------------------------------------------------------------------------
 say "  -- code at every exported address --"
+EXPECTED_CODE_ROWS=36
 CODE_ROWS=()
-while IFS=$'\t' read -r name address; do
-    size="$(code_size "$address")"
-    if [ "$size" -gt 0 ]; then
-        CODE_ROWS+=("| $name | \`$address\` | $size | PASS |")
-    else
-        CODE_ROWS+=("| $name | \`$address\` | 0 | **FAIL** |")
+CODE_FAILURES=0
+if [ "$CODE_BINDINGS_OK" -eq 1 ]; then
+    while IFS=$'\t' read -r name address; do
+        if evidence="$(runtime_code_evidence "$address" 2>/dev/null)"; then
+            IFS=$'\t' read -r size digest <<<"$evidence"
+            CODE_ROWS+=("| $name | \`$address\` | $size | \`$digest\` | PASS |")
+        else
+            CODE_ROWS+=("| $name | \`$address\` | n/a | n/a | **FAIL** |")
+            FAILED=1
+            CODE_FAILURES=$((CODE_FAILURES + 1))
+            printf '  \033[0;31mFAIL\033[0m no valid runtime code evidence at %s (%s)\n' \
+                "$address" "$name"
+        fi
+    done <<<"$CODE_BINDINGS"
+else
+    CODE_ROWS=("| deployment address table | \`$JSON\` | n/a | n/a | **FAIL** |")
+fi
+CODE_COUNT_OK=0
+if [ "$CODE_BINDINGS_OK" -eq 1 ]; then
+    CODE_COUNT_OK=1
+    if [ "${#CODE_ROWS[@]}" -ne "$EXPECTED_CODE_ROWS" ]; then
+        CODE_COUNT_OK=0
         FAILED=1
-        printf '  \033[0;31mFAIL\033[0m no code at %s (%s)\n' "$address" "$name"
+        printf '  \033[0;31mFAIL\033[0m expected %s exported addresses, found %s\n' \
+            "$EXPECTED_CODE_ROWS" "${#CODE_ROWS[@]}"
     fi
-done < <(python3 -c "
-import json
-d=json.load(open('$JSON'))
-for name, addr in sorted(d['contracts'].items()):
-    print(f'{name}\t{addr[\"address\"]}')
-")
-printf '  \033[0;32mPASS\033[0m code present at all %s exported addresses\n' "${#CODE_ROWS[@]}"
+fi
+VALID_CODE_ROWS=0
+if [ "$CODE_BINDINGS_OK" -eq 1 ]; then
+    VALID_CODE_ROWS=$(( ${#CODE_ROWS[@]} - CODE_FAILURES ))
+fi
+if [ "$CODE_FAILURES" -eq 0 ] && [ "$CODE_COUNT_OK" -eq 1 ]; then
+    printf '  \033[0;32mPASS\033[0m valid runtime code and Keccak-256 for all %s exported addresses\n' \
+        "${#CODE_ROWS[@]}"
+elif [ "$CODE_FAILURES" -gt 0 ]; then
+    printf '  \033[0;31mFAIL\033[0m runtime code evidence failed for %s of %s exported addresses\n' \
+        "$CODE_FAILURES" "${#CODE_ROWS[@]}"
+fi
 
 # ------------------------------------------------------------------------------------------------
 # 2. dex wiring
@@ -427,8 +465,10 @@ check "Multicall3.getBlockNumber() > 0" "true" \
     echo "# Verification — $(printf '%s' "$PROFILE")"
     echo ""
     echo "Generated by \`make verify\` (\`script/verify.sh\`) on $(date -u '+%Y-%m-%dT%H:%M:%SZ') (UTC)."
-    echo "Every value below came from a \`cast call\` against the running node — nothing is copied"
-    echo "from the deploy scripts' logs."
+    echo "Live observations below came from \`cast call\` or \`cast code\` against the running node,"
+    echo "with nothing copied from deploy logs. The reproduction mode records this verification"
+    echo "invocation. Historical deployment source commits and fingerprints are in"
+    echo "\`provenance.repos\` in the deployment JSON."
     echo ""
     echo "| item | value |"
     echo "|---|---|"
@@ -437,13 +477,21 @@ check "Multicall3.getBlockNumber() > 0" "true" \
     echo "| block at verification | \`$block_number\` |"
     echo "| current phase | \`$current_phase\` |"
     echo "| deploy block | \`$(python3 -c "import json;print(json.load(open('$JSON'))['deployBlock'])")\` |"
+    echo "| reproduction mode | $SOURCE_MODE |"
+    echo "| runtime fingerprints | \`$VALID_CODE_ROWS/$EXPECTED_CODE_ROWS\` |"
     echo "| result | $( [ "$FAILED" -eq 0 ] && echo '**ALL CHECKS PASSED**' || echo '**FAILURES — see table**') |"
     echo ""
-    echo "## Addresses (code present at every one)"
+    echo "## Addresses (live runtime bytecode fingerprints)"
     echo ""
-    echo "| contract | address | code size (bytes) | status |"
-    echo "|---|---|---|---|"
-    printf '%s\n' "${CODE_ROWS[@]}"
+    echo "| contract | address | code size (bytes) | runtime bytecode Keccak-256 | status |"
+    echo "|---|---|---|---|---|"
+    if [ "${#CODE_ROWS[@]}" -gt 0 ]; then
+        printf '%s\n' "${CODE_ROWS[@]}"
+    fi
+    echo ""
+    echo "Each fingerprint is Keccak-256 over the exact runtime bytes returned by the live node's"
+    echo "\`eth_getCode\` (\`cast code\`). It identifies the deployed code but is not compared with a"
+    echo "local build artifact."
     echo ""
     echo "## Checks"
     echo ""
@@ -454,8 +502,9 @@ check "Multicall3.getBlockNumber() > 0" "true" \
     echo "## Reproduce"
     echo ""
     echo '```bash'
-    echo "make bootstrap$PORT_ARG              # fresh anvil at $RPC_URL"
-    echo "make verify$PORT_ARG                 # re-run only the checks above"
+    echo "make bootstrap$PINNED_ARG$PORT_ARG              # fresh anvil at $RPC_URL"
+    echo "make verify$PINNED_ARG$PORT_ARG                 # re-run only the checks above"
+    echo "cast code $PHASE --rpc-url $RPC_URL | cast keccak"
     echo "cast call $PHASE 'currentPhase()(uint256)' --rpc-url $RPC_URL"
     echo "cast call $MEMBER_NFT 'balanceOf(address)(uint256)' $first_seed --rpc-url $RPC_URL"
     echo "cast call $PAIR 'getReserves()(uint112,uint112,uint32)' --rpc-url $RPC_URL"

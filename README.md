@@ -96,7 +96,7 @@ The other ABI artifacts come from the deployment's own Foundry output.
 | 8 | deploy | `make deploy` | WETH, UniswapV2, core (8 incl. `AirdropDistributor`), action (3), group-chat (11), periphery/tools (2, appended last) |
 | 9 | seed | `make seed` | advance to the genesis claim round, airdrop claims, 5 MemberNFTs, liquidity + governance stake, ETH top-ups |
 | 10 | export | `make export` | deployment JSON, ABIs and snapshot for the selected port, after rechecking the nonce sequence |
-| 11 | verify | `make verify` | `cast` assertions in the selected port's `VERIFIED.md`, with a nonzero exit on failure |
+| 11 | verify | `make verify` | live `cast` assertions plus runtime-bytecode Keccak-256 fingerprints in the selected port's `VERIFIED.md`, with a nonzero exit on failure |
 | 12 | interval mining | `anvil_setIntervalMining 1` | chain switches to `--block-time 1` for the frontend/phase clock |
 
 The bootstrap runs with anvil **automine** (one transaction == one block) and switches interval
@@ -290,11 +290,11 @@ Use committed sources for an export ready to commit. The frontend can check a dr
 ### Publishing a non-default-port verification as the default export
 
 The committed `export/` can be produced on a non-default port. Read the port used by the committed
-run from the `rpc` row and Reproduce section of `export/VERIFIED.md`, and read the source records
-from the deployment JSON:
+run and its current reproduction mode from `export/VERIFIED.md`; read the historical deployed-source
+records from the deployment JSON:
 
 ```bash
-rg '^\| rpc \||make (bootstrap|verify) PORT=' export/VERIFIED.md
+rg '^\| rpc \||make (bootstrap|verify)( PINNED=1)? PORT=' export/VERIFIED.md
 jq '.provenance.repos' export/deployments/anvil31337_dev.json
 ```
 
@@ -371,7 +371,10 @@ the export. `DeployLibraries.s.sol` creates each required library and writes its
 passes their addresses through `FOUNDRY_LIBRARIES` when compiling `DeployLocal.s.sol`.
 The unlinked build also runs before a standalone `make deploy` because a previous deployment
 may have written linked artifacts to the port's Foundry output. `make export` includes the deployed libraries in
-the address book, and `make verify` checks their bytecode along with the other exported contracts.
+the address book. `make verify` reads every exported contract and library's runtime bytecode once,
+records its size and Keccak-256 fingerprint in `VERIFIED.md`, and fails on empty, non-canonical code
+or an invalid digest. The fingerprint identifies live deployed bytes. It is not automatically
+compared with a local build artifact.
 
 ---
 
@@ -548,7 +551,7 @@ Headline values from the verified run:
 | check | value |
 |---|---|
 | chain id | `31337` |
-| code present | every address recorded by that run's export |
+| runtime code | valid Keccak-256 fingerprint for every address recorded by that run's export |
 | `Phase.currentPhase()` | `2` on the committed run (the seed advanced to the genesis claim round; the chain mines every second afterwards) |
 | `Phase.ORIGIN_PHASE_BLOCKS()` | `120` (= 2 min per phase at `--block-time 1`) |
 | `MemberNFT.totalSupply()` | `5` |
@@ -573,7 +576,9 @@ The report also re-checks the wiring graph (`router.factory()`, `router.WETH()`,
 `token.MINTER()`, `Launch.FIRST_TOKEN_ADDRESS()`, `Stake.VOTE_ADDRESS()`,
 `GroupChat.GROUP_ADDRESS()`, …) and that the committed export's `deployer`, `params.*` and
 `uniswapV2.feeTo` agree with the chain (including a non-zero deployer ETH balance), so a stale or
-hand-edited export cannot pass `make verify`.
+hand-edited export cannot pass `make verify`. Its address table records the live size and
+Keccak-256 digest for all 36 exported contract entries, including the six linked libraries. The
+digest is a deployment fingerprint, not an automatic comparison with local build output.
 
 > The verification report records the port used for the checked deployment. The committed
 > `export/deployments/anvil31337_dev.json` carries the profile's canonical `rpcUrl`

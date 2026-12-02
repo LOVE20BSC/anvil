@@ -26,7 +26,9 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY_SOURCE = ROOT / "script" / "DeployLocal.s.sol"
 VERIFY_SOURCE = ROOT / "script" / "verify.sh"
+RUNTIME_CODE_SOURCE = ROOT / "script" / "lib" / "runtime-code.sh"
 EXPORT_SOURCE = ROOT / "script" / "export.py"
+DEPLOYMENT_EXPORT_SOURCE = ROOT / "export" / "deployments" / "anvil31337_dev.json"
 SIBLINGS_PREFIX = ".siblings-pinned" if os.environ.get("PINNED") == "1" else ".siblings"
 BUILD_OUT = ROOT / os.environ.get("FOUNDRY_OUT", "out")
 CORE_CALLBACK_INTERFACE = (
@@ -182,10 +184,51 @@ class DeployScriptsTest(unittest.TestCase):
         module = load_export_module()
         self.assertEqual(module.CONTRACTS, EXPECTED_CONTRACTS)
         self.assertEqual(len(module.CONTRACTS), 30)
+        self.assertEqual(set(module.LINKED_LIBRARIES), EXPECTED_LINKED_LIBRARIES)
+        self.assertEqual(len(module.LINKED_LIBRARIES), 6)
         self.assertEqual(
             {key for key, _ in module.CONTRACTS.values()},
             EXPECTED_ADDRESS_KEYS,
         )
+
+    def test_export_code_bindings_accept_the_normal_deployment_schema(self):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(EXPORT_SOURCE),
+                "--code-bindings",
+                str(DEPLOYMENT_EXPORT_SOURCE),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [line.split("\t", 1) for line in result.stdout.splitlines()]
+        module = load_export_module()
+        expected_names = [*module.CONTRACTS, *module.LINKED_LIBRARIES]
+        self.assertEqual([name for name, _ in rows], expected_names)
+        self.assertEqual(len(rows), 36)
+        self.assertEqual(len({address.lower() for _, address in rows}), 36)
+
+        deployment = json.loads(DEPLOYMENT_EXPORT_SOURCE.read_text())
+        for name, address in rows:
+            if name in module.CONTRACTS:
+                key = module.CONTRACTS[name][0]
+            else:
+                key = module.library_address_key(name)
+                self.assertEqual(
+                    address.lower(),
+                    deployment["libraries"][name].lower(),
+                )
+            self.assertEqual(
+                address.lower(),
+                deployment["addresses"][key].lower(),
+            )
+            self.assertEqual(
+                address.lower(),
+                deployment["contracts"][name]["address"].lower(),
+            )
 
     def test_export_abi_sources_use_the_new_manager(self):
         module = load_export_module()
@@ -331,6 +374,147 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertIn('call "$GROUP_ACTION_CHAT_MANAGER" \'RECENT_ROUNDS()', source)
         self.assertIn('call "$GROUP_ACTION_CHAT_MANAGER" \'SUBMIT_ADDRESS()', source)
         self.assertIn('call "$manager" \'VOTE_ADDRESS()(address)\'', source)
+
+    def test_verify_report_records_live_runtime_keccak_and_pinned_reproduction(self):
+        source = VERIFY_SOURCE.read_text()
+        helper = RUNTIME_CODE_SOURCE.read_text()
+        readme = (ROOT / "README.md").read_text()
+        self.assertIn('source "$ROOT/script/lib/runtime-code.sh"', source)
+        self.assertIn(
+            'python3 "$ROOT/script/export.py" --code-bindings "$JSON"',
+            source,
+        )
+        self.assertIn(
+            "deployment address table cannot be parsed as the 36-entry schema",
+            source,
+        )
+        self.assertIn('runtime_code_evidence "$address"', source)
+        self.assertIn("EXPECTED_CODE_ROWS=36", source)
+        self.assertIn("runtime fingerprints", source)
+        self.assertIn("runtime bytecode Keccak-256", source)
+        self.assertIn("not compared with a", source)
+        self.assertIn("| reproduction mode | $SOURCE_MODE |", source)
+        self.assertIn("provenance.repos", source)
+        self.assertIn('if [ "${#CODE_ROWS[@]}" -gt 0 ]', source)
+        self.assertIn("make bootstrap$PINNED_ARG$PORT_ARG", source)
+        self.assertIn("make verify$PINNED_ARG$PORT_ARG", source)
+        self.assertIn("cast code $PHASE --rpc-url $RPC_URL | cast keccak", source)
+        self.assertNotIn("cast code <address>", source)
+        self.assertIn(
+            r"make (bootstrap|verify)( PINNED=1)? PORT=",
+            readme,
+        )
+        self.assertIn(
+            'code="$(cast code "$1" --rpc-url "$RPC_URL" 2>/dev/null)"',
+            helper,
+        )
+        self.assertIn('digest="$(cast keccak "$code" 2>/dev/null)"', helper)
+        self.assertIn("^0x([0-9a-f]{2})+$", helper)
+        self.assertIn("^0x[0-9a-f]{64}$", helper)
+
+    def test_runtime_code_evidence_is_offline_and_rejects_invalid_evidence(self):
+        helper = str(RUNTIME_CODE_SOURCE)
+        valid = subprocess.run(
+            [
+                "bash",
+                "-c",
+                """
+set -u
+source "$1"
+real_cast="$(command -v cast)"
+cast() {
+    if [ "$1" = "code" ]; then
+        printf '%s\\n' "0x60006000"
+        return
+    fi
+    "$real_cast" "$@"
+}
+RPC_URL="http://offline.invalid"
+runtime_code_evidence "0x0000000000000000000000000000000000000001"
+""",
+                "bash",
+                helper,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertEqual(
+            valid.stdout.splitlines(),
+            [
+                "4\t0x5e3ce470a8506d55e59815db7232a08774174ae0c7fdb2fbc81a49e4e242b0d6",
+            ],
+        )
+
+        for malformed_code in ("", "0x", "0x0", "0xzz"):
+            with self.subTest(malformed_code=malformed_code):
+                result = subprocess.run(
+                    [
+                        "bash",
+                        "-c",
+                        """
+set -u
+source "$1"
+cast() {
+    if [ "$1" = "code" ]; then
+        printf '%s\\n' "$MALFORMED_CODE"
+        return
+    fi
+    printf '%s\\n' "$VALID_DIGEST"
+}
+RPC_URL="http://offline.invalid"
+if runtime_code_evidence "0x0000000000000000000000000000000000000001"; then
+    exit 0
+fi
+exit 7
+""",
+                        "bash",
+                        helper,
+                    ],
+                    env={
+                        **os.environ,
+                        "MALFORMED_CODE": malformed_code,
+                        "VALID_DIGEST": "0x" + "0" * 64,
+                    },
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 7, result.stdout + result.stderr)
+
+        invalid_digest = subprocess.run(
+            [
+                "bash",
+                "-c",
+                """
+set -u
+source "$1"
+cast() {
+    if [ "$1" = "code" ]; then
+        printf '%s\\n' "0x6000"
+        return
+    fi
+    printf '%s\\n' "0xnot-a-keccak-digest"
+}
+RPC_URL="http://offline.invalid"
+if runtime_code_evidence "0x0000000000000000000000000000000000000001"; then
+    exit 0
+fi
+exit 9
+""",
+                "bash",
+                helper,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(
+            invalid_digest.returncode,
+            9,
+            invalid_digest.stdout + invalid_digest.stderr,
+        )
 
     def test_new_manager_abi_surface_is_defined_in_sources(self):
         source = GROUP_ACTION_CHAT_MANAGER_SOURCE.read_text()

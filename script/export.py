@@ -76,6 +76,17 @@ CONTRACTS = {
     "LOVE20Hub": ("HUB_ADDRESS", "periphery"),
 }
 
+LINKED_LIBRARIES = (
+    "GroupActionJoin",
+    "GroupActionManager",
+    "GroupActionRewards",
+    "GroupActionVerify",
+    "GroupServiceMemberRewards",
+    "GroupServiceRecipients",
+)
+
+EVM_ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+
 # ------------------------------------------------------------------------------------------------
 # ABI sources: the deployment's Foundry output and the published DEX artifacts it reads.
 # ------------------------------------------------------------------------------------------------
@@ -117,6 +128,111 @@ def read_json(path: Path):
         return json.loads(path.read_text())
     except FileNotFoundError:
         return None
+
+
+def library_address_key(name: str) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).upper() + "_LIBRARY_ADDRESS"
+
+
+def validate_code_bindings(deployment) -> list[tuple[str, str]]:
+    """Validate and return the exact contract/library name-to-address table."""
+    if not isinstance(deployment, dict):
+        raise ValueError("deployment root must be a JSON object")
+    contracts = deployment.get("contracts")
+    addresses = deployment.get("addresses")
+    libraries = deployment.get("libraries")
+    for field, value in (
+        ("contracts", contracts),
+        ("addresses", addresses),
+        ("libraries", libraries),
+    ):
+        if not isinstance(value, dict):
+            raise ValueError(f"{field} must be a JSON object")
+
+    expected = [
+        (name, key, group)
+        for name, (key, group) in CONTRACTS.items()
+    ]
+    expected.extend(
+        (name, library_address_key(name), "action-library")
+        for name in LINKED_LIBRARIES
+    )
+    if (
+        len(CONTRACTS) != 30
+        or len(LINKED_LIBRARIES) != 6
+        or len(expected) != 36
+        or len({name for name, _, _ in expected}) != 36
+    ):
+        raise ValueError(
+            "code binding spec must contain CONTRACTS=30 plus LINKED_LIBRARIES=6, "
+            f"found contracts={len(CONTRACTS)}, libraries={len(LINKED_LIBRARIES)}, "
+            f"unique names={len({name for name, _, _ in expected})}"
+        )
+    expected_names = {name for name, _, _ in expected}
+    expected_keys = {key for _, key, _ in expected}
+    if set(contracts) != expected_names:
+        raise ValueError(
+            "contracts name set mismatch: "
+            f"missing={sorted(expected_names - set(contracts))}, "
+            f"unexpected={sorted(set(contracts) - expected_names)}"
+        )
+    if set(addresses) != expected_keys:
+        raise ValueError(
+            "addresses key set mismatch: "
+            f"missing={sorted(expected_keys - set(addresses))}, "
+            f"unexpected={sorted(set(addresses) - expected_keys)}"
+        )
+    expected_libraries = set(LINKED_LIBRARIES)
+    if set(libraries) != expected_libraries:
+        raise ValueError(
+            "libraries name set mismatch: "
+            f"missing={sorted(expected_libraries - set(libraries))}, "
+            f"unexpected={sorted(set(libraries) - expected_libraries)}"
+        )
+
+    bindings = []
+    seen: dict[str, str] = {}
+    for name, key, group in expected:
+        entry = contracts[name]
+        if not isinstance(entry, dict):
+            raise ValueError(f"contracts.{name} must be a JSON object")
+        if entry.get("group") != group:
+            raise ValueError(
+                f"contracts.{name}.group is {entry.get('group')!r}, expected {group!r}"
+            )
+        contract_address = entry.get("address")
+        table_address = addresses[key]
+        if not isinstance(contract_address, str) or not EVM_ADDRESS_RE.fullmatch(contract_address):
+            raise ValueError(
+                f"contracts.{name}.address is not a 0x-prefixed 20-byte hex address: "
+                f"{contract_address!r}"
+            )
+        if not isinstance(table_address, str) or not EVM_ADDRESS_RE.fullmatch(table_address):
+            raise ValueError(
+                f"addresses.{key} is not a 0x-prefixed 20-byte hex address: {table_address!r}"
+            )
+        if contract_address.lower() != table_address.lower():
+            raise ValueError(
+                f"{name} address mismatch: contracts={contract_address}, addresses.{key}={table_address}"
+            )
+        if group == "action-library":
+            library_address = libraries[name]
+            if not isinstance(library_address, str) or not EVM_ADDRESS_RE.fullmatch(library_address):
+                raise ValueError(
+                    f"libraries.{name} is not a 0x-prefixed 20-byte hex address: {library_address!r}"
+                )
+            if contract_address.lower() != library_address.lower():
+                raise ValueError(
+                    f"{name} address mismatch: contracts={contract_address}, libraries={library_address}"
+                )
+        normalized = contract_address.lower()
+        if normalized in seen:
+            raise ValueError(
+                f"duplicate exported address {contract_address}: {seen[normalized]} and {name}"
+            )
+        seen[normalized] = name
+        bindings.append((name, contract_address))
+    return bindings
 
 
 def run_cast(*args: str) -> str:
@@ -499,6 +615,7 @@ def main() -> int:
     mode.add_argument("--record-deployment", type=int, metavar="CHAIN_ID")
     mode.add_argument("--check-seed-snapshot", type=int, metavar="CHAIN_ID")
     mode.add_argument("--record-seed", type=int, metavar="CHAIN_ID")
+    mode.add_argument("--code-bindings", metavar="DEPLOYMENT_JSON")
     args = parser.parse_args()
     profile = os.environ.get("PROFILE") or "anvil31337_dev"
     if args.capture_sources:
@@ -518,6 +635,19 @@ def main() -> int:
             fail("the deployment record changed during seeding. Run `make bootstrap` on a fresh chain.")
         inputs["metadata"]["params"].update(seed_counts())
         write_deployment_inputs(inputs)
+        return 0
+    if args.code_bindings is not None:
+        path = Path(args.code_bindings)
+        try:
+            deployment = json.loads(path.read_text())
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            fail(f"cannot parse {path}: {exc}")
+        try:
+            bindings = validate_code_bindings(deployment)
+        except ValueError as exc:
+            fail(f"invalid deployment address table: {exc}")
+        for name, address in bindings:
+            print(f"{name}\t{address}")
         return 0
 
     deployments_dir = EXPORT_DIR / "deployments"
@@ -548,9 +678,14 @@ def main() -> int:
     libraries = read_json(libraries_path) or {}
     if libraries.pop("chainId", None) != chain_id or not libraries:
         fail(f"{libraries_path} has no linked libraries for this chain. Run `make libraries` for this port first.")
+    if set(libraries) != set(LINKED_LIBRARIES):
+        fail(
+            f"{libraries_path} has an unexpected library set: found={sorted(libraries)}, "
+            f"expected={sorted(LINKED_LIBRARIES)}"
+        )
     library_keys = {
-        name: re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).upper() + "_LIBRARY_ADDRESS"
-        for name in libraries
+        name: library_address_key(name)
+        for name in LINKED_LIBRARIES
     }
     blocks: dict[str, int] = {}
 
