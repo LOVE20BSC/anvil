@@ -319,11 +319,11 @@
     },
     "repos": {
       "action": {
-        "commit": "9ea0f4dbc4705d0d20d1e6e1c0e325b6722c4bcb",
+        "commit": "6f7259a9349c508ddf340f9aaed30114e0869f23",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "812aec20afc19db4f29f24e56f41ec221b2a04cd",
+        "commit": "bec04f8d9cf41b9d07ae8f6073d96bb1c2c195f5",
         "kind": "commit"
       },
       "core": {
@@ -335,7 +335,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "90be4899ac94ca5aaeaf14e26f0f0f254f9fdaa5",
+        "commit": "25bf03cef97304fddbe3257782c76f6744a9dd93",
         "kind": "commit"
       },
       "libs": {
