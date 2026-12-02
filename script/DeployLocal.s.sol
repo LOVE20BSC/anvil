@@ -615,6 +615,10 @@ contract DeployLocal is DeployCore {
             IGroupActionChatManager(deployed.groupActionChatManager).RECENT_ROUNDS() == params.actionRecentRounds,
             "GroupActionChatManager.RECENT_ROUNDS mismatch"
         );
+        require(
+            IGroupActionChatManager(deployed.groupActionChatManager).SUBMIT_ADDRESS() == deployed.submit,
+            "GroupActionChatManager.SUBMIT_ADDRESS mismatch"
+        );
     }
 
     function _validateManager(address manager, Deployed memory deployed, Params memory params) internal view {
@@ -632,6 +636,7 @@ contract DeployLocal is DeployCore {
         require(IManagerBase(manager).STAKE_ADDRESS() == deployed.stake, "manager.STAKE mismatch");
         require(IManagerBase(manager).LAUNCH_ADDRESS() == deployed.launch, "manager.LAUNCH mismatch");
         require(IManagerBase(manager).PHASE_ADDRESS() == deployed.phase, "manager.PHASE mismatch");
+        require(IManagerBase(manager).VOTE_ADDRESS() == deployed.vote, "manager.VOTE mismatch");
     }
 
     /// ---------------------------------------------------------------------------------------

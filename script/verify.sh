@@ -235,6 +235,8 @@ check_manager() {
         "$(call "$manager" 'LAUNCH_ADDRESS()(address)')"
     check "$contract.PHASE_ADDRESS()" "$PHASE" \
         "$(call "$manager" 'PHASE_ADDRESS()(address)')"
+    check "$contract.VOTE_ADDRESS()" "$VOTE" \
+        "$(call "$manager" 'VOTE_ADDRESS()(address)')"
 }
 
 check_manager "TokenMainManager" "$TOKEN_MAIN_MANAGER"
@@ -244,6 +246,8 @@ check "GroupActionChatManager.GROUP_ACTION_EXECUTOR_ADDRESS()" "$GROUP_ACTION_EX
     "$(call "$GROUP_ACTION_CHAT_MANAGER" 'GROUP_ACTION_EXECUTOR_ADDRESS()(address)')"
 check "GroupActionChatManager.RECENT_ROUNDS()" "$GROUP_CHAT_ACTION_RECENT_ROUNDS" \
     "$(call "$GROUP_ACTION_CHAT_MANAGER" 'RECENT_ROUNDS()(uint256)')"
+check "GroupActionChatManager.SUBMIT_ADDRESS()" "$SUBMIT" \
+    "$(call "$GROUP_ACTION_CHAT_MANAGER" 'SUBMIT_ADDRESS()(address)')"
 
 # ------------------------------------------------------------------------------------------------
 # 4. phase (must be 1 on a fresh bootstrap; a long-running local chain may be higher)

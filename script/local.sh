@@ -274,13 +274,134 @@ rpc_chain_id() {
     cast chain-id --rpc-url "$RPC_URL" 2>/dev/null || true
 }
 
-pid_matches_anvil_endpoint() {
-    local pid="$1" command
+process_start_identity() {
+    local pid="$1" started
+    started="$(LC_ALL=C ps -p "$pid" -o lstart= 2>/dev/null | awk '{$1=$1}1' || true)"
+    [ -n "$started" ] || return 1
+    printf '%s\n' "$started" | shasum -a 256 | awk '{print $1}'
+}
+
+process_state() {
+    local pid="$1"
+    ps -p "$pid" -o stat= 2>/dev/null | awk '{$1=$1}1' || true
+}
+
+process_is_running() {
+    local state
+    state="$(process_state "$1")"
+    if [ -n "$state" ]; then
+        [[ "$state" != Z* && "$state" != X* ]]
+    else
+        kill -0 "$1" 2>/dev/null
+    fi
+}
+
+process_has_exited() {
+    local pid="$1" state
+    state="$(process_state "$pid")"
+    if [[ "$state" == Z* || "$state" == X* ]]; then
+        return 0
+    fi
+    [ -z "$state" ] && ! kill -0 "$pid" 2>/dev/null
+}
+
+valid_process_identity() {
+    [[ "$1" =~ ^[0-9a-f]{64}$ ]]
+}
+
+process_matches_anvil_endpoint() {
+    local pid="$1" comm command
+    local -a words
+    local i chain_id_count=0 host_count=0 port_count=0
+
+    comm="$(ps -p "$pid" -o comm= 2>/dev/null | awk '{$1=$1}1' || true)"
+    comm="${comm##*/}"
+    [ "$comm" = "anvil" ] || return 1
+
     command="$(ps -p "$pid" -o command= 2>/dev/null || true)"
-    [[ "$command" == *anvil* ]] \
-        && [[ "$command" == *"--chain-id ${CHAIN_ID}"* ]] \
-        && [[ "$command" == *"--host ${ANVIL_HOST}"* ]] \
-        && [[ "$command" == *"--port ${ANVIL_PORT}"* ]]
+    [ -n "$command" ] || return 1
+    IFS=$' \t\n' read -r -a words <<<"$command"
+    [ "${#words[@]}" -gt 0 ] || return 1
+
+    for ((i = 1; i < ${#words[@]}; i++)); do
+        case "${words[i]}" in
+            --chain-id)
+                [ $((i + 1)) -lt "${#words[@]}" ] \
+                    && [ "${words[$((i + 1))]}" = "$CHAIN_ID" ] || return 1
+                chain_id_count=$((chain_id_count + 1))
+                i=$((i + 1))
+                ;;
+            --host)
+                [ $((i + 1)) -lt "${#words[@]}" ] \
+                    && [ "${words[$((i + 1))]}" = "$ANVIL_HOST" ] || return 1
+                host_count=$((host_count + 1))
+                i=$((i + 1))
+                ;;
+            --port)
+                [ $((i + 1)) -lt "${#words[@]}" ] \
+                    && [ "${words[$((i + 1))]}" = "$ANVIL_PORT" ] || return 1
+                port_count=$((port_count + 1))
+                i=$((i + 1))
+                ;;
+        esac
+    done
+
+    [ "$chain_id_count" -eq 1 ] && [ "$host_count" -eq 1 ] && [ "$port_count" -eq 1 ]
+}
+
+pid_matches_recorded_anvil() {
+    local pid="$1" rec_host="$2" rec_port="$3" recorded_identity="$4" current_identity
+
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+    valid_process_identity "$recorded_identity" || return 1
+    [ "$rec_host" = "$ANVIL_HOST" ] && [ "$rec_port" = "$ANVIL_PORT" ] || return 1
+    process_is_running "$pid" || return 1
+
+    current_identity="$(process_start_identity "$pid")" || return 1
+    [ "$current_identity" = "$recorded_identity" ] || return 1
+    process_matches_anvil_endpoint "$pid"
+}
+
+remove_pid_record_if_matches() {
+    local pid="$1" rec_host="$2" rec_port="$3" recorded_identity="$4"
+    local current_pid current_host current_port current_identity extra
+
+    [ -f "$ANVIL_PID_FILE" ] || return 0
+    read -r current_pid current_host current_port current_identity extra <"$ANVIL_PID_FILE" \
+        || return 0
+    if [ -z "$extra" ] \
+        && [ "$current_pid" = "$pid" ] \
+        && [ "$current_host" = "$rec_host" ] \
+        && [ "$current_port" = "$rec_port" ] \
+        && [ "$current_identity" = "$recorded_identity" ]; then
+        rm -f "$ANVIL_PID_FILE"
+    fi
+    return 0
+}
+
+terminate_pid_bounded() {
+    local pid="$1" recorded_identity="${2:-}" current_identity i
+
+    if ! kill -TERM "$pid" 2>/dev/null; then
+        process_has_exited "$pid" && return 0
+        return 2
+    fi
+
+    # Send SIGTERM once. Polling checks the recorded identity again so a recycled PID is never
+    # signalled a second time. A zombie has finished executing even if its parent has not reaped it.
+    for i in {1..50}; do
+        if process_has_exited "$pid"; then
+            return 0
+        fi
+        if [ -n "$recorded_identity" ]; then
+            current_identity="$(process_start_identity "$pid" || true)"
+            if [ -n "$current_identity" ] && [ "$current_identity" != "$recorded_identity" ]; then
+                return 0
+            fi
+        fi
+        sleep 0.1
+    done
+    return 1
 }
 
 # The bootstrap deploys in automine mode (one transaction == one block), which makes the exported
@@ -310,8 +431,57 @@ cmd_anvil() {
     require_tools
     step "anvil ${ANVIL_HOST}:${ANVIL_PORT} (chain ${CHAIN_ID})"
 
+    # Inspect an existing ownership record before probing the endpoint or touching its log. A live
+    # record that cannot be proven to belong to the exact recorded process is evidence that another
+    # launch would overwrite. Only a complete record whose process is definitely gone is stale.
+    local pid="" rec_host="" rec_port="" recorded_identity="" extra=""
+    local prior_owned=0 prior_state
+    if [ -f "$ANVIL_PID_FILE" ]; then
+        if ! read -r pid rec_host rec_port recorded_identity extra <"$ANVIL_PID_FILE" \
+            || [[ ! "$pid" =~ ^[1-9][0-9]*$ ]] || [ -z "$rec_host" ] || [ -z "$rec_port" ]; then
+            die "malformed ${ANVIL_PID_FILE#"$ROOT"/}; refusing to launch or truncate ${ANVIL_LOG#"$ROOT"/}"
+        fi
+        if [ -n "$extra" ]; then
+            die "malformed ${ANVIL_PID_FILE#"$ROOT"/}; refusing to launch or truncate ${ANVIL_LOG#"$ROOT"/}"
+        fi
+
+        prior_state="$(process_state "$pid")"
+        if [ -n "$prior_state" ] && [[ "$prior_state" != Z* && "$prior_state" != X* ]]; then
+            if [ "$rec_host" != "$ANVIL_HOST" ] || [ "$rec_port" != "$ANVIL_PORT" ]; then
+                die "live pid $pid records ${rec_host}:${rec_port}, not ${ANVIL_HOST}:${ANVIL_PORT}; refusing to start a second anvil"
+            fi
+            if [ -z "$recorded_identity" ]; then
+                die "live pid $pid has a legacy three-field record with no startup identity; refusing to start a second anvil"
+            fi
+            if ! valid_process_identity "$recorded_identity" \
+                || ! pid_matches_recorded_anvil "$pid" "$rec_host" "$rec_port" "$recorded_identity"; then
+                die "live pid $pid is recorded for ${RPC_URL}, but its process identity or exact endpoint cannot be proven; refusing to start a second anvil"
+            fi
+            prior_owned=1
+        elif process_has_exited "$pid" \
+            && [ -n "$recorded_identity" ] && valid_process_identity "$recorded_identity" \
+            && [ -z "$extra" ] && [ "$rec_host" = "$ANVIL_HOST" ] && [ "$rec_port" = "$ANVIL_PORT" ]; then
+            rm -f "$ANVIL_PID_FILE"
+            ok "removed stale pid record for exited pid $pid"
+        else
+            die "pid $pid is not running, but ${ANVIL_PID_FILE#"$ROOT"/} cannot be proven stale; refusing to launch or truncate ${ANVIL_LOG#"$ROOT"/}"
+        fi
+    fi
+
     local running_id
     running_id="$(rpc_chain_id)"
+    if [ "$prior_owned" = "1" ]; then
+        if [ "${BOOTSTRAP_ACTIVE:-0}" = "1" ]; then
+            die "bootstrap refuses to reuse the live pid $pid recorded for ${RPC_URL}.
+    Stop it and remove all chain/build state first:
+      make stop$(port_arg) && make clean$(port_arg) && make bootstrap$(port_arg)"
+        fi
+        if [ "$running_id" = "$CHAIN_ID" ]; then
+            ok "chain started by this repo is still running (pid $pid) - reusing it"
+            return 0
+        fi
+        die "pid $pid is still recorded for ${RPC_URL}, but the endpoint answered '${running_id:-no chain id}'; refusing to launch a second anvil while the saved process may still be starting"
+    fi
     if [ "${BOOTSTRAP_ACTIVE:-0}" = "1" ] && [ "$running_id" = "$CHAIN_ID" ]; then
         # bootstrap must own a FRESH chain. Reusing a chain that has already served a deployment
         # moves the deployer to a later nonce and silently changes every CREATE address - the exact
@@ -325,15 +495,6 @@ cmd_anvil() {
         # another project (a very common case on a developer machine), and deploying the whole stack
         # onto it would silently pollute it and produce an address book nobody can reproduce.
         # `make anvil` may reuse its own chain; `make bootstrap` deliberately does not (see above).
-        local pid="" rec_host="" rec_port=""
-        if [ -f "$ANVIL_PID_FILE" ]; then
-            read -r pid rec_host rec_port <"$ANVIL_PID_FILE" || true
-        fi
-        if [ -n "$pid" ] && [ "$rec_host" = "$ANVIL_HOST" ] && [ "$rec_port" = "$ANVIL_PORT" ] \
-            && pid_matches_anvil_endpoint "$pid"; then
-            ok "chain started by this repo is still running (pid $pid) - reusing it"
-            return 0
-        fi
         die "something is already serving chain ${CHAIN_ID} at ${RPC_URL}, but it was not started by this repo (no live ${ANVIL_PID_FILE#"$ROOT"/}).
     Refusing to deploy onto an unknown chain. Either stop that process yourself, or pick another port:
       make bootstrap PORT=<free port>"
@@ -356,14 +517,35 @@ cmd_anvil() {
         --code-size-limit "$ANVIL_CODE_SIZE_LIMIT" \
         --base-fee "$ANVIL_BASE_FEE" \
         >>"$ANVIL_LOG" 2>&1 &
-    # The pid file records the endpoint too: "PID HOST PORT". A pid alone cannot prove that the
-    # chain answering on this endpoint is the one this repo started.
-    printf '%s %s %s\n' "$!" "$ANVIL_HOST" "$ANVIL_PORT" >"$ANVIL_PID_FILE"
+    local anvil_pid="$!" anvil_identity
+    if ! anvil_identity="$(process_start_identity "$anvil_pid")"; then
+        local identity_termination_status=0
+        terminate_pid_bounded "$anvil_pid" || identity_termination_status=$?
+        if [ "$identity_termination_status" = "0" ]; then
+            die "anvil started but its process identity could not be recorded; the launched pid was stopped"
+        fi
+
+        # The PID came from `$!`, so this process is the child launched above even though its start
+        # identity was unavailable. Retain the PID and endpoint as evidence for manual recovery.
+        if [ ! -e "$ANVIL_PID_FILE" ]; then
+            printf '%s %s %s\n' "$anvil_pid" "$ANVIL_HOST" "$ANVIL_PORT" >"$ANVIL_PID_FILE"
+        fi
+        if [ "$identity_termination_status" = "2" ]; then
+            die "anvil started but its process identity could not be recorded and pid $anvil_pid could not be signalled; the unverified PID record and log ${ANVIL_LOG#"$ROOT"/} are retained as evidence. Inspect both, terminate pid $anvil_pid yourself, then remove ${ANVIL_PID_FILE#"$ROOT"/} before retrying"
+        fi
+        die "anvil started but its process identity could not be recorded and pid $anvil_pid remained live after SIGTERM; the unverified PID record and log ${ANVIL_LOG#"$ROOT"/} are retained as evidence. Inspect both, terminate pid $anvil_pid yourself, then remove ${ANVIL_PID_FILE#"$ROOT"/} before retrying"
+    fi
+    # Keep the first three fields stable for existing readers. The fourth field hashes the portable
+    # process start identity, so a recycled PID cannot inherit this repository's ownership.
+    printf '%s %s %s %s\n' "$anvil_pid" "$ANVIL_HOST" "$ANVIL_PORT" "$anvil_identity" >"$ANVIL_PID_FILE"
 
     local i
     for i in $(seq 1 50); do
         if [ "$(rpc_chain_id)" = "$CHAIN_ID" ]; then
-            ok "anvil up (pid $!, automine, log ${ANVIL_LOG#"$ROOT"/})"
+            if ! pid_matches_recorded_anvil "$anvil_pid" "$ANVIL_HOST" "$ANVIL_PORT" "$anvil_identity"; then
+                die "$RPC_URL answers with chain $CHAIN_ID, but the pid launched by this repo no longer matches its recorded identity and exact endpoint; leaving ${ANVIL_PID_FILE#"$ROOT"/} for recovery"
+            fi
+            ok "anvil up (pid $anvil_pid, automine, log ${ANVIL_LOG#"$ROOT"/})"
             if [ "${BOOTSTRAP_ACTIVE:-0}" != "1" ]; then
                 enable_interval_mining
             fi
@@ -371,26 +553,70 @@ cmd_anvil() {
         fi
         sleep 0.2
     done
-    die "anvil did not become ready on $RPC_URL - see ${ANVIL_LOG#"$ROOT"/}"
+    if pid_matches_recorded_anvil "$anvil_pid" "$ANVIL_HOST" "$ANVIL_PORT" "$anvil_identity"; then
+        local termination_status=0
+        terminate_pid_bounded "$anvil_pid" "$anvil_identity" || termination_status=$?
+        if [ "$termination_status" = "0" ]; then
+            remove_pid_record_if_matches \
+                "$anvil_pid" "$ANVIL_HOST" "$ANVIL_PORT" "$anvil_identity"
+            die "anvil did not become ready on $RPC_URL; stopped the verified startup pid $anvil_pid - see ${ANVIL_LOG#"$ROOT"/}"
+        fi
+        if [ "$termination_status" = "2" ]; then
+            die "anvil did not become ready on $RPC_URL and verified pid $anvil_pid could not be signalled; the PID record and log ${ANVIL_LOG#"$ROOT"/} are retained for recovery - inspect both before running make stop$(port_arg)"
+        fi
+        die "anvil did not become ready on $RPC_URL and verified pid $anvil_pid remained live after SIGTERM; the PID record and log ${ANVIL_LOG#"$ROOT"/} are retained for recovery - inspect both before running make stop$(port_arg)"
+    fi
+    if ! process_is_running "$anvil_pid"; then
+        remove_pid_record_if_matches \
+            "$anvil_pid" "$ANVIL_HOST" "$ANVIL_PORT" "$anvil_identity"
+        die "anvil exited before becoming ready on $RPC_URL - see ${ANVIL_LOG#"$ROOT"/}"
+    fi
+    die "anvil did not become ready on $RPC_URL and its live pid no longer matches the recorded identity; leaving ${ANVIL_PID_FILE#"$ROOT"/} for recovery - see ${ANVIL_LOG#"$ROOT"/}"
 }
 
 cmd_stop() {
     load_params
     step "stop anvil (chain ${CHAIN_ID} on ${RPC_URL})"
     if [ -f "$ANVIL_PID_FILE" ]; then
-        local pid rec_host rec_port
-        read -r pid rec_host rec_port <"$ANVIL_PID_FILE" || true
-        if [ -n "$pid" ] && [ "$rec_host" = "$ANVIL_HOST" ] && [ "$rec_port" = "$ANVIL_PORT" ] \
-            && kill -0 "$pid" 2>/dev/null; then
-            if pid_matches_anvil_endpoint "$pid"; then
-                kill "$pid" && ok "stopped pid $pid"
-            else
-                warn "pid $pid is running but is not this repo's anvil for ${ANVIL_HOST}:${ANVIL_PORT}; leaving it alone"
-            fi
-        else
-            warn "pid $pid is not running"
+        local pid rec_host rec_port recorded_identity extra
+        if ! read -r pid rec_host rec_port recorded_identity extra <"$ANVIL_PID_FILE" \
+            || [[ ! "$pid" =~ ^[1-9][0-9]*$ ]] || [ -z "$rec_host" ] || [ -z "$rec_port" ] \
+            || [ -n "$extra" ]; then
+            warn "malformed ${ANVIL_PID_FILE#"$ROOT"/}; leaving it in place"
+            return 1
         fi
-        rm -f "$ANVIL_PID_FILE"
+        local pid_state
+        pid_state="$(process_state "$pid")"
+        if process_has_exited "$pid"; then
+            rm -f "$ANVIL_PID_FILE"
+            warn "pid $pid has exited; removed its pid file"
+            return 0
+        fi
+        if [ "$rec_host" != "$ANVIL_HOST" ] || [ "$rec_port" != "$ANVIL_PORT" ]; then
+            warn "pid $pid is live but records ${rec_host}:${rec_port}, not ${ANVIL_HOST}:${ANVIL_PORT}; leaving it and the pid file alone"
+            return 1
+        fi
+        if [ -z "$recorded_identity" ]; then
+            warn "pid $pid is live but its legacy three-field record has no startup identity; ownership cannot be proven, so the pid file is left in place"
+            return 1
+        fi
+        if ! pid_matches_recorded_anvil "$pid" "$rec_host" "$rec_port" "$recorded_identity"; then
+            warn "pid $pid is live but its process identity or exact endpoint does not match this repo's record; leaving it and the pid file alone"
+            return 1
+        fi
+        local termination_status=0
+        terminate_pid_bounded "$pid" "$recorded_identity" || termination_status=$?
+        if [ "$termination_status" = "0" ]; then
+            rm -f "$ANVIL_PID_FILE"
+            ok "stopped pid $pid"
+            return 0
+        fi
+        if [ "$termination_status" = "2" ]; then
+            warn "failed to stop pid $pid; leaving the pid file for recovery"
+            return 1
+        fi
+        warn "pid $pid did not exit within 5 seconds; leaving the pid file for recovery"
+        return 1
     else
         warn "no ${ANVIL_PID_FILE#"$ROOT"/} - was the chain started by this repo?"
     fi
@@ -676,7 +902,10 @@ cmd_clean() {
     # this used chain (reproducibility bug) or refuse it as "unknown". Stop only the chain this repo
     # started; a foreign process on the same port is left alone and reported by the next bootstrap.
     if [ -f "$ANVIL_PID_FILE" ]; then
-        cmd_stop
+        if ! cmd_stop; then
+            warn "clean aborted before removing runtime or build artifacts because the recorded endpoint could not be safely proven"
+            return 1
+        fi
     fi
     step "clean (chain ${CHAIN_ID} on ${RPC_URL})"
     # .siblings-pinned/ is NOT removed: it is a checkout with git worktree registrations in the

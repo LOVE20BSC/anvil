@@ -20,6 +20,22 @@ output in `out/`, `cache/` and `broadcast/`, and its export in `export/`. Every 
 runtime files, fixture, Foundry output and export under `.anvil/<port>/`. `make stop PORT=8555` and
 `make clean PORT=8555` affect the 8555 deployment only.
 
+The pid file keeps its existing first three fields, `PID HOST PORT`, and appends a `START_ID`
+derived from the portable `ps` process start identity. Stop and clean signal a process only when
+that identity still matches, the executable is exactly `anvil`, and the command contains the exact
+chain-id, host, and port option/value pairs. Stop waits up to five seconds for that process to exit
+and leaves the pid file in place on timeout or signal failure. Before a launch, a complete record
+for a process that has already exited is removed as stale. A live or unprovable record blocks the
+launch before the log is truncated. A live legacy three-field record cannot prove that the pid was
+not recycled, so it is left untouched and `make clean` aborts before removing runtime or build
+artifacts.
+
+Startup cleanup uses the same one-shot SIGTERM and bounded wait. If a process with a recorded identity
+is still live when readiness fails, its four-field pid record and log are retained for recovery. If
+startup identity capture fails and the known child survives the bounded wait, the repository retains
+a three-field `PID HOST PORT` evidence record and log. Inspect both and terminate that process
+yourself before removing the record and retrying.
+
 The sibling repositories (`core/`, `action/`, `group-chat/`, `libs/`, `dex/`, `periphery/`,
 `tools/`) are **read-only inputs**. Nothing in this repo writes into them. Their Solidity sources are compiled through the
 `.siblings/*` remappings, and the UniswapV2 **Factory/Router/Pair** creation bytecode is read out of
@@ -153,10 +169,12 @@ including the `require`s that fail loudly if a prediction does not match. `_pred
 overridden to read `DEPLOYER_ADDRESS` from the environment instead of `msg.sender`, which cannot
 drift from the broadcast account.
 
-Because the old vendored Airdrop occupied deployer nonce 7 and core's new order puts `Phase` there,
-**`PHASE_ADDRESS` is the one pre-existing address that moves**; everything from `Launch` onwards
-(and the genesis token, created by `Launch` at its nonce 1) keeps its address. Airdrop 7 → Phase,
-Phase 8 → AirdropDistributor.
+**Historical note for the earlier Phase-only transition.** In that transition, the old vendored
+Airdrop occupied deployer nonce 7 and core's new order put `Phase` there, so `PHASE_ADDRESS` was the
+one pre-existing address that moved. Everything from `Launch` onwards, including the genesis token
+created by `Launch` at its nonce 1, kept its address. Airdrop moved from nonce 7 to 8 and Phase from
+8 to 7. This note describes that earlier migration, not the current executor-direct address set.
+For the current transition, read the generated address-book changes compared with its stated base.
 
 ---
 
@@ -271,25 +289,40 @@ Use committed sources for an export ready to commit. The frontend can check a dr
 
 ### Publishing a non-default-port verification as the default export
 
-The committed `export/` was produced on port **8698**, not on the default 8545: `export/VERIFIED.md`
-records `rpc = http://127.0.0.1:8698`, and its Reproduce section says `make bootstrap PORT=8698`. A
-plain `make bootstrap PORT=8698` writes `.anvil/8698/export/`, so publishing that run as the
-repository's default export means pointing `EXPORT_DIR` at `export/`. The override is honoured by
-every subcommand and inherited by `script/verify.sh`, so both the artifacts and the report land in
-the default export:
+The committed `export/` can be produced on a non-default port. Read the port used by the committed
+run from the `rpc` row and Reproduce section of `export/VERIFIED.md`, and read the source records
+from the deployment JSON:
 
 ```bash
-# from anvil/: fresh chain on 8698, artifacts published straight into export/
-EXPORT_DIR="$PWD/export" make bootstrap PORT=8698
-# re-run only the checks against that still-running 8698 chain (rewrites export/VERIFIED.md)
-EXPORT_DIR="$PWD/export" make verify PORT=8698
+rg '^\| rpc \||make (bootstrap|verify) PORT=' export/VERIFIED.md
+jq '.provenance.repos' export/deployments/anvil31337_dev.json
 ```
 
-Use a free port (`make bootstrap` refuses to reuse a running chain); 8698 was chosen so the
-developer's 8545 chain is never touched. Apart from the report's `rpc` and timestamp, the artifacts
-are what any fresh-chain bootstrap produces, and the deployment JSON keeps its canonical
-`rpcUrl` (`http://127.0.0.1:8545`). The recorded provenance follows the commits actually used; see
-"Pinned siblings" for why it can differ from the current HEAD.
+A plain `make bootstrap PORT=<port>` writes `.anvil/<port>/export/`. To publish that run as the
+repository's default export, point `EXPORT_DIR` at `export/`. The override is honoured by every
+subcommand and inherited by `script/verify.sh`, so both the artifacts and the report land in the
+default export. The commands below use **9010 only as an example non-default port**:
+
+```bash
+# from anvil/: fresh chain on the example port, artifacts published straight into export/
+EXPORT_DIR="$PWD/export" make bootstrap PORT=9010
+# re-run only the checks against that still-running chain (rewrites export/VERIFIED.md)
+EXPORT_DIR="$PWD/export" make verify PORT=9010
+```
+
+Choose a free port. `make bootstrap` refuses to reuse a running chain, so this route leaves the
+developer's 8545 chain untouched. With the same sources and configuration, fresh-chain bootstraps
+generate the same contract output, addresses and block numbers. The verification report records the
+selected port and timestamp. The deployment JSON keeps the profile's canonical `rpcUrl`
+(`http://127.0.0.1:8545`). `snapshotFile` is relative to the Anvil repository root and points to the
+snapshot inside the export directory selected by `EXPORT_DIR`.
+
+Generate an export intended to commit from clean, committed source trees. A clean source is recorded
+as `kind: "commit"` with its commit SHA; a dirty checkout is recorded as `kind: "working-tree"` with
+its base commit and fingerprint. Commit the source first, then create and commit the regenerated
+export separately. Anvil excludes `export/` from its source fingerprint, so the provenance commit
+can correctly predate the export commit. The recorded provenance follows the commits and working
+trees actually used; see "Pinned siblings" for why it can differ from the current HEAD.
 
 ---
 
@@ -393,20 +426,19 @@ actual selected sources under `provenance.repos` in its exported `deployments/an
 
 Two consequences are expected in a committed export and are easy to misread as drift:
 
-* **The pin can lag the live HEAD of a sibling, so an exported ABI can differ from a HEAD build.**
-  ABI arrays are captured from the pinned build. A getter's **input names** are part of the ABI JSON
-  but not of the selector or the calldata encoding: core `64346e8` named the `lastMajorStakeRound`
-  getter inputs after this repo pinned `c40d470`, so `export/abis/Stake.json` has unnamed inputs
-  while a build of live core HEAD names them. A whole-file ABI diff against a live HEAD build is
-  therefore not by itself a drift bug; compare selectors/encoding, or bump the pin, re-export and
-  commit the result.
-* **Anvil's own provenance is the commit that produced the export, not the current HEAD.**
-  `script/export.py` hashes Anvil's sources with `export/` excluded, so a commit that only adds the
-  exported files does not appear: the committed export was produced at `00519a3` and committed in
-  `c9eee36`, which is why its `provenance.repos.anvil` says `00519a3` while the repo HEAD is
-  `c9eee36`. Re-running `make bootstrap` from any later commit records that commit in the fresh
-  export; a provenance mismatch against the committed file is expected, not a missing step. To
-  reproduce the committed provenance, check out the commit named in `provenance.repos.anvil` first.
+* **A pinned source can lag the live HEAD of a sibling, so an exported ABI can differ from a HEAD
+  build.** ABI arrays are captured from the source selected for that deployment. A getter's **input
+  names** are part of the ABI JSON but not of the selector or the calldata encoding, so a
+  name-only difference can be expected when the selected source and live HEAD differ. A whole-file
+  ABI diff against a live HEAD build is not by itself a drift bug; compare selectors and encoding,
+  or bump the pin, re-export from clean commits and commit the result.
+* **Anvil's provenance identifies the source commit, which can predate the export commit.**
+  `script/export.py` hashes Anvil's sources with `export/` excluded. With a clean source tree, the
+  deployment records `provenance.repos.anvil` as `kind: "commit"` and that source SHA. The regenerated
+  export can then be committed in a later commit without changing the recorded source. Re-running
+  `make bootstrap` from a different source commit records that commit instead. Inspect
+  `provenance.repos` in the deployment JSON rather than assuming it equals the current HEAD. To
+  reproduce the committed source, check out the commit named there first.
 
 What differs in PINNED=1 (all of it inside `script/local.sh`; `PINNED=0` is the default path and
 keeps the old behaviour):
@@ -580,8 +612,9 @@ cast call $PAIR 'getReserves()(uint112,uint112,uint32)' --rpc-url http://127.0.0
 ```
 
 `make bootstrap` refuses to reuse any running chain; `make anvil` refuses to attach to a chain this
-repo did not start (no live `.anvil/anvil.pid` matching the endpoint), so a stray anvil on 8545 cannot
-be silently polluted. Both print the ways out (stop it, or use `PORT=`).
+repo did not start (no live `.anvil/anvil.pid` matching the endpoint and recorded process identity),
+so a stray anvil on 8545 cannot be silently polluted. Both print the ways out (stop it, or use
+`PORT=`).
 
 To prove determinism:
 
@@ -667,6 +700,8 @@ anvil/
 | `refusing to deploy onto a used chain: block=…, deployer nonce=…` | your chain was not clean (usually a reused/old anvil). `make stop && make clean && make bootstrap`; never set a nonce by hand. |
 | `deployment did not start from nonce 0` from `make export` | the broadcast came from a used chain. Rebuild from scratch; the export is intentionally refused. |
 | `something is already serving chain 31337 at http://127.0.0.1:8545` | another process holds the port. Stop it yourself (this repo never kills foreign processes), or use `PORT=` for an explicitly separate chain (runtime state then lives in `.anvil/<port>/`). |
+| `pid … is live but its process identity or exact endpoint does not match` | the pid may have been reused, the executable may not be `anvil`, or the served endpoint differs. The pid file is retained as evidence and no process is signalled. Inspect it and the endpoint yourself before removing the record. |
+| `legacy three-field record has no startup identity` | the file predates ownership hardening. A live process cannot be distinguished from PID reuse from three fields alone. Preserve the file and verify the endpoint manually before handling that process yourself. |
 | `missing dex artifact: ../dex/build/...` | run `make -C ../dex build` yourself (this repo will not write into `dex/`). |
 | `failed to parse, too many arguments passed` | you are passing multiple `--libraries` values to the CLI; use `FOUNDRY_LIBRARIES` (already done by `script/local.sh`). |
 | `fixture entry is not claimable` from `make seed` | seed already ran on this deployment: `make deploy && make seed`. |
