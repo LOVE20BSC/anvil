@@ -38,6 +38,19 @@
   },
   {
     "type": "function",
+    "name": "MAX_PROVIDER_LAYERS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MAX_RECIPIENTS_PER_ACTION",
     "inputs": [],
     "outputs": [
@@ -1438,7 +1451,7 @@
   },
   {
     "type": "function",
-    "name": "providerIncentiveRatio",
+    "name": "providerIncentiveRatios",
     "inputs": [
       {
         "name": "serviceTokenAddress",
@@ -1454,8 +1467,8 @@
     "outputs": [
       {
         "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
+        "type": "uint256[]",
+        "internalType": "uint256[]"
       }
     ],
     "stateMutability": "view"
@@ -2090,10 +2103,10 @@
         "internalType": "uint256"
       },
       {
-        "name": "providerIncentiveRatio",
-        "type": "uint256",
+        "name": "providerIncentiveRatios",
+        "type": "uint256[]",
         "indexed": false,
-        "internalType": "uint256"
+        "internalType": "uint256[]"
       }
     ],
     "anonymous": false
@@ -2299,11 +2312,6 @@
   },
   {
     "type": "error",
-    "name": "InvalidCreationDataEncoding",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "InvalidCreationDataLength",
     "inputs": [
       {
@@ -2320,47 +2328,10 @@
   },
   {
     "type": "error",
-    "name": "InvalidProviderIncentiveRatio",
-    "inputs": [
-      {
-        "name": "ratio",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "InvalidRatioForPublicVerifier",
     "inputs": [
       {
         "name": "value",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "JoinNotOpen",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "actionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "currentRound",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "createdRound",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2444,6 +2415,27 @@
         "name": "caller",
         "type": "address",
         "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ProviderIncentiveRatioExceeded",
+    "inputs": [
+      {
+        "name": "layer",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "ratio",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "maxRatio",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -2716,6 +2708,22 @@
   },
   {
     "type": "error",
+    "name": "TooManyProviderIncentiveRatios",
+    "inputs": [
+      {
+        "name": "count",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "maxCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "TooManyRecipients",
     "inputs": [
       {
@@ -2741,6 +2749,22 @@
       },
       {
         "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "TotalProviderIncentiveRatioExceeded",
+    "inputs": [
+      {
+        "name": "totalRatio",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "maxTotalRatio",
         "type": "uint256",
         "internalType": "uint256"
       }

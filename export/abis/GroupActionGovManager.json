@@ -23,11 +23,6 @@
         "internalType": "address"
       },
       {
-        "name": "voteAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
         "name": "groupActionExecutorAddress",
         "type": "address",
         "internalType": "address"
