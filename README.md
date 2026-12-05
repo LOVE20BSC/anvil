@@ -139,7 +139,8 @@ GroupMemberScope
 GroupJoinScopeSource
 TokenMainManager
 TokenGovManager
-GroupActionChatManager          bound to GroupActionExecutor and the 3-round voting window
+GroupActionMainManager         bound to GroupActionExecutor; main chat (TYPE_CODE "am")
+GroupActionGovManager          bound to GroupActionExecutor; governance chat (TYPE_CODE "ag")
 BatchTransfer                   ← start of DeployLocal's appended periphery/tools block
 LOVE20Hub(Stake)
 ```
@@ -271,7 +272,8 @@ ABIs exported: `MemberNFT`, `LOVE20Token`, `Launch`, `Stake`, `Submit`, `Vote`, 
 `AirdropDistributor`, `LpExecutor`,
 `GroupActionExecutor`, `GroupServiceExecutor`, `GroupChat`, `UniswapV2Router02`,
 `UniswapV2Factory`, `UniswapV2Pair`, `Multicall3`, plus `WETH9` (the UI needs
-`deposit()`/`withdraw()`), `GroupActionChatManager`, `BatchTransfer` (tools) and `LOVE20Hub`
+`deposit()`/`withdraw()`), `GroupActionMainManager`, `GroupActionGovManager`, `BatchTransfer` (tools)
+and `LOVE20Hub`
 (periphery).
 
 `make deploy` saves the ABI arrays, public profile metadata, and the SHA-256 of the airdrop fixture

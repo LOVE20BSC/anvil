@@ -31,7 +31,8 @@ import {AdminBanSource} from "group-chat/src/sources/ban/AdminBanSource.sol";
 import {GovVotedBanSource} from "group-chat/src/sources/ban/GovVotedBanSource.sol";
 import {GroupJoinScopeSource} from "group-chat/src/sources/scope/GroupJoinScopeSource.sol";
 import {GroupMemberScope} from "group-chat/src/sources/scope/GroupMemberScope.sol";
-import {GroupActionChatManager} from "group-chat/src/managers/GroupActionChatManager.sol";
+import {GroupActionGovManager} from "group-chat/src/managers/GroupActionGovManager.sol";
+import {GroupActionMainManager} from "group-chat/src/managers/GroupActionMainManager.sol";
 import {TokenGovManager} from "group-chat/src/managers/TokenGovManager.sol";
 import {TokenMainManager} from "group-chat/src/managers/TokenMainManager.sol";
 import {IGroupAdmin} from "@group-chat/interfaces/IGroupAdmin.sol";
@@ -109,7 +110,7 @@ interface ILOVE20HubView {
 ///   F. action                - LpExecutor -> GroupActionExecutor -> GroupServiceExecutor.
 ///                              GroupActionExecutor and GroupServiceExecutor link to the libraries deployed by
 ///                              DeployLibraries.s.sol (see that file for why it is a separate run).
-///   G. group-chat            - GroupAdmin -> GroupChat -> ban/scope sources -> 3 managers.
+///   G. group-chat            - GroupAdmin -> GroupChat -> ban/scope sources -> 4 managers.
 ///   H. periphery / tools     - BatchTransfer, then LOVE20Hub(Stake). APPENDED AS THE LAST CREATES
 ///                              of the run, on purpose: every address here is CREATE(deployer, nonce),
 ///                              so inserting them anywhere earlier would shift the nonce of every
@@ -181,7 +182,8 @@ contract DeployLocal is DeployCore {
         address groupJoinScopeSource;
         address tokenMainManager;
         address tokenGovManager;
-        address groupActionChatManager;
+        address groupActionMainManager;
+        address groupActionGovManager;
         address pair;
         // Appended after the whole protocol stack (see the Order note in the contract doc): these two
         // are the last CREATEs of the run, which is what keeps every address above them unchanged.
@@ -294,8 +296,7 @@ contract DeployLocal is DeployCore {
                 deployed.groupChat,
                 deployed.govVotedBanSource,
                 params.beforePostPlugin,
-                params.afterPostPlugin,
-                deployed.vote
+                params.afterPostPlugin
             )
         );
         console2.log("TokenMainManager  ", deployed.tokenMainManager);
@@ -304,23 +305,35 @@ contract DeployLocal is DeployCore {
                 deployed.groupChat,
                 deployed.govVotedBanSource,
                 params.beforePostPlugin,
-                params.afterPostPlugin,
-                deployed.vote
+                params.afterPostPlugin
             )
         );
         console2.log("TokenGovManager   ", deployed.tokenGovManager);
-        deployed.groupActionChatManager = address(
-            new GroupActionChatManager(
+        // The action managers split into a main chat and a governance chat (group-chat's four-manager
+        // model). Both bind the same executor and derive their vote address from it, so neither takes
+        // the vote address as a constructor argument any more.
+        deployed.groupActionMainManager = address(
+            new GroupActionMainManager(
                 deployed.groupChat,
                 deployed.govVotedBanSource,
                 params.beforePostPlugin,
                 params.afterPostPlugin,
-                deployed.vote,
                 deployed.groupActionExecutor,
                 params.actionRecentRounds
             )
         );
-        console2.log("GroupActionChatMgr", deployed.groupActionChatManager);
+        console2.log("GroupActionMainMgr", deployed.groupActionMainManager);
+        deployed.groupActionGovManager = address(
+            new GroupActionGovManager(
+                deployed.groupChat,
+                deployed.govVotedBanSource,
+                params.beforePostPlugin,
+                params.afterPostPlugin,
+                deployed.groupActionExecutor,
+                params.actionRecentRounds
+            )
+        );
+        console2.log("GroupActionGovMgr ", deployed.groupActionGovManager);
 
         // ---- H: periphery / tools (LAST on purpose - see the Order note above) ----
         // BatchTransfer has no constructor arguments and no dependency on the protocol; the Hub takes
@@ -605,19 +618,31 @@ contract DeployLocal is DeployCore {
 
         _validateManager(deployed.tokenMainManager, deployed, params);
         _validateManager(deployed.tokenGovManager, deployed, params);
-        _validateManager(deployed.groupActionChatManager, deployed, params);
+        _validateManager(deployed.groupActionMainManager, deployed, params);
+        _validateManager(deployed.groupActionGovManager, deployed, params);
+        _validateActionManager(deployed.groupActionMainManager, "GroupActionMainManager", deployed, params);
+        _validateActionManager(deployed.groupActionGovManager, "GroupActionGovManager", deployed, params);
+    }
+
+    /// The two action managers share IGroupActionChatManager's external surface; only their
+    /// _typeCode() and sender-allowance rule differ, so the binding checks are identical.
+    function _validateActionManager(
+        address manager,
+        string memory label,
+        Deployed memory deployed,
+        Params memory params
+    ) internal view {
         require(
-            IGroupActionChatManager(deployed.groupActionChatManager).GROUP_ACTION_EXECUTOR_ADDRESS()
-                == deployed.groupActionExecutor,
-            "GroupActionChatManager.GROUP_ACTION_EXECUTOR mismatch"
+            IGroupActionChatManager(manager).GROUP_ACTION_EXECUTOR_ADDRESS() == deployed.groupActionExecutor,
+            string.concat(label, ".GROUP_ACTION_EXECUTOR mismatch")
         );
         require(
-            IGroupActionChatManager(deployed.groupActionChatManager).RECENT_ROUNDS() == params.actionRecentRounds,
-            "GroupActionChatManager.RECENT_ROUNDS mismatch"
+            IGroupActionChatManager(manager).RECENT_ROUNDS() == params.actionRecentRounds,
+            string.concat(label, ".RECENT_ROUNDS mismatch")
         );
         require(
-            IGroupActionChatManager(deployed.groupActionChatManager).SUBMIT_ADDRESS() == deployed.submit,
-            "GroupActionChatManager.SUBMIT_ADDRESS mismatch"
+            IGroupActionChatManager(manager).SUBMIT_ADDRESS() == deployed.submit,
+            string.concat(label, ".SUBMIT_ADDRESS mismatch")
         );
     }
 
@@ -712,7 +737,8 @@ contract DeployLocal is DeployCore {
         vm.serializeAddress(out, "GROUP_JOIN_SCOPE_SOURCE_ADDRESS", deployed.groupJoinScopeSource);
         vm.serializeAddress(out, "TOKEN_MAIN_MANAGER_ADDRESS", deployed.tokenMainManager);
         vm.serializeAddress(out, "TOKEN_GOV_MANAGER_ADDRESS", deployed.tokenGovManager);
-        vm.serializeAddress(out, "GROUP_ACTION_CHAT_MANAGER_ADDRESS", deployed.groupActionChatManager);
+        vm.serializeAddress(out, "GROUP_ACTION_MAIN_MANAGER_ADDRESS", deployed.groupActionMainManager);
+        vm.serializeAddress(out, "GROUP_ACTION_GOV_MANAGER_ADDRESS", deployed.groupActionGovManager);
         vm.serializeAddress(out, "BATCH_TRANSFER_ADDRESS", deployed.batchTransfer);
         vm.serializeAddress(out, "HUB_ADDRESS", deployed.hub);
         string memory json = vm.serializeUint(out, "chainId", params.chainId);
@@ -732,7 +758,8 @@ contract DeployLocal is DeployCore {
         console2.log("VOTE_ADDRESS                 ", deployed.vote);
         console2.log("MINT_ADDRESS                 ", deployed.mint);
         console2.log("GROUP_ACTION_EXECUTOR_ADDRESS", deployed.groupActionExecutor);
-        console2.log("GROUP_ACTION_CHAT_MANAGER_ADDRESS", deployed.groupActionChatManager);
+        console2.log("GROUP_ACTION_MAIN_MANAGER_ADDR", deployed.groupActionMainManager);
+        console2.log("GROUP_ACTION_GOV_MANAGER_ADDR ", deployed.groupActionGovManager);
         console2.log("GROUP_CHAT_ADDRESS           ", deployed.groupChat);
         console2.log("UNISWAP_V2_ROUTER02_ADDRESS  ", deployed.router);
         console2.log("UNISWAP_V2_FACTORY_ADDRESS   ", deployed.factory);

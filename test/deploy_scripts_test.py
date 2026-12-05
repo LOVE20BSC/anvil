@@ -3,8 +3,8 @@
 
 The real end-to-end check remains `make bootstrap` plus `make verify` on a fresh isolated chain.
 These tests pin the source-level contract: create ordering, Core and GroupAction bindings, exported
-address keys, and the new GroupActionChatManager ABI. They never start a chain or write exported
-artifacts.
+address keys, and the GroupActionMainManager / GroupActionGovManager ABIs that share the
+IGroupActionChatManager surface. They never start a chain or write exported artifacts.
 """
 from __future__ import annotations
 
@@ -37,8 +37,11 @@ CORE_CALLBACK_INTERFACE = (
 ACTION_EXECUTOR_INTERFACE = (
     ROOT / SIBLINGS_PREFIX / "action" / "src" / "interfaces" / "IActionExecutor.sol"
 )
-GROUP_ACTION_CHAT_MANAGER_SOURCE = (
-    ROOT / SIBLINGS_PREFIX / "group-chat" / "src" / "managers" / "GroupActionChatManager.sol"
+GROUP_ACTION_MAIN_MANAGER_SOURCE = (
+    ROOT / SIBLINGS_PREFIX / "group-chat" / "src" / "managers" / "GroupActionMainManager.sol"
+)
+GROUP_ACTION_GOV_MANAGER_SOURCE = (
+    ROOT / SIBLINGS_PREFIX / "group-chat" / "src" / "managers" / "GroupActionGovManager.sol"
 )
 GROUP_ACTION_CHAT_MANAGER_INTERFACE = (
     ROOT / SIBLINGS_PREFIX / "group-chat" / "src" / "interfaces" / "managers" / "IGroupActionChatManager.sol"
@@ -90,7 +93,8 @@ EXPECTED_ADDRESS_KEYS = {
     "GROUP_JOIN_SCOPE_SOURCE_ADDRESS",
     "TOKEN_MAIN_MANAGER_ADDRESS",
     "TOKEN_GOV_MANAGER_ADDRESS",
-    "GROUP_ACTION_CHAT_MANAGER_ADDRESS",
+    "GROUP_ACTION_MAIN_MANAGER_ADDRESS",
+    "GROUP_ACTION_GOV_MANAGER_ADDRESS",
     "BATCH_TRANSFER_ADDRESS",
     "HUB_ADDRESS",
 }
@@ -123,7 +127,8 @@ EXPECTED_CONTRACTS = {
     "GroupJoinScopeSource": ("GROUP_JOIN_SCOPE_SOURCE_ADDRESS", "group-chat"),
     "TokenMainManager": ("TOKEN_MAIN_MANAGER_ADDRESS", "group-chat"),
     "TokenGovManager": ("TOKEN_GOV_MANAGER_ADDRESS", "group-chat"),
-    "GroupActionChatManager": ("GROUP_ACTION_CHAT_MANAGER_ADDRESS", "group-chat"),
+    "GroupActionMainManager": ("GROUP_ACTION_MAIN_MANAGER_ADDRESS", "group-chat"),
+    "GroupActionGovManager": ("GROUP_ACTION_GOV_MANAGER_ADDRESS", "group-chat"),
     "BatchTransfer": ("BATCH_TRANSFER_ADDRESS", "tools"),
     "LOVE20Hub": ("HUB_ADDRESS", "periphery"),
 }
@@ -152,9 +157,9 @@ def function_signature(source: str, name: str) -> str:
 
 
 def constructor_parameter_types(source: str) -> list[str]:
-    match = re.search(r"constructor\s*\((.*?)\)\s*TokenManagerBase\s*\(", source, re.DOTALL)
+    match = re.search(r"constructor\s*\((.*?)\)\s*GroupActionChatManagerBase\s*\(", source, re.DOTALL)
     if match is None:
-        raise AssertionError("missing GroupActionChatManager constructor")
+        raise AssertionError("missing GroupAction action manager constructor")
     return [parameter.split()[0] for parameter in match.group(1).split(",")]
 
 
@@ -174,16 +179,16 @@ def executor_link_targets(executor: str) -> dict[str, set[str]]:
 
 
 class DeployScriptsTest(unittest.TestCase):
-    def test_deploy_local_writes_the_exact_30_address_keys(self):
+    def test_deploy_local_writes_the_exact_31_address_keys(self):
         source = DEPLOY_SOURCE.read_text()
         actual = set(re.findall(r'vm\.serializeAddress\(out,\s*"([A-Z0-9_]+)"', source))
         self.assertEqual(actual, EXPECTED_ADDRESS_KEYS)
-        self.assertEqual(len(actual), 30)
+        self.assertEqual(len(actual), 31)
 
     def test_export_contract_mapping_is_exact(self):
         module = load_export_module()
         self.assertEqual(module.CONTRACTS, EXPECTED_CONTRACTS)
-        self.assertEqual(len(module.CONTRACTS), 30)
+        self.assertEqual(len(module.CONTRACTS), 31)
         self.assertEqual(set(module.LINKED_LIBRARIES), EXPECTED_LINKED_LIBRARIES)
         self.assertEqual(len(module.LINKED_LIBRARIES), 6)
         self.assertEqual(
@@ -208,8 +213,8 @@ class DeployScriptsTest(unittest.TestCase):
         module = load_export_module()
         expected_names = [*module.CONTRACTS, *module.LINKED_LIBRARIES]
         self.assertEqual([name for name, _ in rows], expected_names)
-        self.assertEqual(len(rows), 36)
-        self.assertEqual(len({address.lower() for _, address in rows}), 36)
+        self.assertEqual(len(rows), 37)
+        self.assertEqual(len({address.lower() for _, address in rows}), 37)
 
         deployment = json.loads(DEPLOYMENT_EXPORT_SOURCE.read_text())
         for name, address in rows:
@@ -230,11 +235,13 @@ class DeployScriptsTest(unittest.TestCase):
                 deployment["contracts"][name]["address"].lower(),
             )
 
-    def test_export_abi_sources_use_the_new_manager(self):
+    def test_export_abi_sources_use_the_new_managers(self):
         module = load_export_module()
-        self.assertIn("GroupActionChatManager", module.ABI_SOURCES)
+        self.assertIn("GroupActionMainManager", module.ABI_SOURCES)
+        self.assertIn("GroupActionGovManager", module.ABI_SOURCES)
+        self.assertNotIn("GroupActionChatManager", module.ABI_SOURCES)
         self.assertNotIn("Action" + "Target", module.ABI_SOURCES)
-        self.assertEqual(len(module.ABI_SOURCES), 21)
+        self.assertEqual(len(module.ABI_SOURCES), 22)
 
     def test_executor_creation_order_and_constructor_inputs(self):
         source = DEPLOY_SOURCE.read_text()
@@ -250,29 +257,28 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertLess(max(positions), source.index("new GroupAdmin"))
 
-        manager = re.search(
-            r"new GroupActionChatManager\((.*?)\)\s*\)\s*;",
-            source,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(manager)
-        arguments = re.findall(
-            r"deployed\.(?:groupChat|govVotedBanSource|vote|groupActionExecutor)"
-            r"|params\.(?:beforePostPlugin|afterPostPlugin|actionRecentRounds)",
-            manager.group(1),
-        )
-        self.assertEqual(
-            arguments,
-            [
-                "deployed.groupChat",
-                "deployed.govVotedBanSource",
-                "params.beforePostPlugin",
-                "params.afterPostPlugin",
-                "deployed.vote",
-                "deployed.groupActionExecutor",
-                "params.actionRecentRounds",
-            ],
-        )
+        for manager_name in ("GroupActionMainManager", "GroupActionGovManager"):
+            manager = re.search(
+                rf"new {manager_name}\((.*?)\)\s*\)\s*;",
+                source,
+                re.DOTALL,
+            )
+            self.assertIsNotNone(manager, manager_name)
+            self.assertEqual(
+                re.findall(
+                    r"deployed\.(?:groupChat|govVotedBanSource|groupActionExecutor)"
+                    r"|params\.(?:beforePostPlugin|afterPostPlugin|actionRecentRounds)",
+                    manager.group(1),
+                ),
+                [
+                    "deployed.groupChat",
+                    "deployed.govVotedBanSource",
+                    "params.beforePostPlugin",
+                    "params.afterPostPlugin",
+                    "deployed.groupActionExecutor",
+                    "params.actionRecentRounds",
+                ],
+            )
         for manager_name in ("TokenMainManager", "TokenGovManager"):
             constructor = re.search(
                 rf"new {manager_name}\((.*?)\)\s*\)\s*;",
@@ -291,7 +297,6 @@ class DeployScriptsTest(unittest.TestCase):
                     "deployed.govVotedBanSource",
                     "params.beforePostPlugin",
                     "params.afterPostPlugin",
-                    "deployed.vote",
                 ],
             )
 
@@ -329,7 +334,21 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertIn("groupService.GROUP_ACTION_EXECUTOR_ADDRESS()", action_validation)
         self.assertIn("groupService.LAUNCH_ADDRESS()", action_validation)
 
-        self.assertIn("_validateManager(deployed.groupActionChatManager", source)
+        for manager in (
+            "tokenMainManager",
+            "tokenGovManager",
+            "groupActionMainManager",
+            "groupActionGovManager",
+        ):
+            self.assertIn(f"_validateManager(deployed.{manager}", source)
+        for manager, label in (
+            ("groupActionMainManager", "GroupActionMainManager"),
+            ("groupActionGovManager", "GroupActionGovManager"),
+        ):
+            self.assertIn(
+                f'_validateActionManager(deployed.{manager}, "{label}"',
+                source,
+            )
         for getter in (
             "GROUP_CHAT_ADDRESS",
             "GROUP_ADDRESS",
@@ -342,9 +361,12 @@ class DeployScriptsTest(unittest.TestCase):
             "VOTE_ADDRESS",
         ):
             self.assertIn(f"IManagerBase(manager).{getter}()", source)
-        self.assertIn("GROUP_ACTION_EXECUTOR_ADDRESS()", source)
-        self.assertIn("RECENT_ROUNDS()", source)
-        self.assertIn("IGroupActionChatManager(deployed.groupActionChatManager).SUBMIT_ADDRESS()", source)
+        for getter in (
+            "GROUP_ACTION_EXECUTOR_ADDRESS",
+            "RECENT_ROUNDS",
+            "SUBMIT_ADDRESS",
+        ):
+            self.assertIn(f"IGroupActionChatManager(manager).{getter}()", source)
 
     def test_verify_script_uses_the_new_executor_and_manager_bindings(self):
         source = VERIFY_SOURCE.read_text()
@@ -364,15 +386,20 @@ class DeployScriptsTest(unittest.TestCase):
         for name, variable in (
             ("TokenMainManager", "TOKEN_MAIN_MANAGER"),
             ("TokenGovManager", "TOKEN_GOV_MANAGER"),
-            ("GroupActionChatManager", "GROUP_ACTION_CHAT_MANAGER"),
+            ("GroupActionMainManager", "GROUP_ACTION_MAIN_MANAGER"),
+            ("GroupActionGovManager", "GROUP_ACTION_GOV_MANAGER"),
         ):
             self.assertRegex(source, rf'check_manager "{name}" "\${variable}"')
         self.assertIn(
-            'call "$GROUP_ACTION_CHAT_MANAGER" \'GROUP_ACTION_EXECUTOR_ADDRESS()',
+            'for action_manager in "$GROUP_ACTION_MAIN_MANAGER" "$GROUP_ACTION_GOV_MANAGER"; do',
             source,
         )
-        self.assertIn('call "$GROUP_ACTION_CHAT_MANAGER" \'RECENT_ROUNDS()', source)
-        self.assertIn('call "$GROUP_ACTION_CHAT_MANAGER" \'SUBMIT_ADDRESS()', source)
+        for getter in (
+            "GROUP_ACTION_EXECUTOR_ADDRESS()",
+            "RECENT_ROUNDS()",
+            "SUBMIT_ADDRESS()",
+        ):
+            self.assertIn(f'call "$action_manager" \'{getter}', source)
         self.assertIn('call "$manager" \'VOTE_ADDRESS()(address)\'', source)
 
     def test_verify_report_records_live_runtime_keccak_and_pinned_reproduction(self):
@@ -385,11 +412,11 @@ class DeployScriptsTest(unittest.TestCase):
             source,
         )
         self.assertIn(
-            "deployment address table cannot be parsed as the 36-entry schema",
+            "deployment address table cannot be parsed as the 37-entry schema",
             source,
         )
         self.assertIn('runtime_code_evidence "$address"', source)
-        self.assertIn("EXPECTED_CODE_ROWS=36", source)
+        self.assertIn("EXPECTED_CODE_ROWS=37", source)
         self.assertIn("runtime fingerprints", source)
         self.assertIn("runtime bytecode Keccak-256", source)
         self.assertIn("not compared with a", source)
@@ -516,14 +543,20 @@ exit 9
             invalid_digest.stdout + invalid_digest.stderr,
         )
 
-    def test_new_manager_abi_surface_is_defined_in_sources(self):
-        source = GROUP_ACTION_CHAT_MANAGER_SOURCE.read_text()
+    def test_action_manager_abi_surface_is_defined_in_sources(self):
         interface = GROUP_ACTION_CHAT_MANAGER_INTERFACE.read_text()
         manager_base_interface = MANAGER_BASE_INTERFACE.read_text()
-        self.assertEqual(
-            constructor_parameter_types(source),
-            ["address", "address", "address", "address", "address", "address", "uint256"],
-        )
+        for source_path, type_code in (
+            (GROUP_ACTION_MAIN_MANAGER_SOURCE, "am"),
+            (GROUP_ACTION_GOV_MANAGER_SOURCE, "ag"),
+        ):
+            with self.subTest(manager=source_path.stem):
+                source = source_path.read_text()
+                self.assertEqual(
+                    constructor_parameter_types(source),
+                    ["address", "address", "address", "address", "address", "uint256"],
+                )
+                self.assertIn(f'return "{type_code}";', source)
         self.assertRegex(interface, r"function\s+GROUP_ACTION_EXECUTOR_ADDRESS\s*\(\s*\)")
         self.assertRegex(interface, r"function\s+RECENT_ROUNDS\s*\(\s*\)")
         self.assertRegex(interface, r"function\s+SUBMIT_ADDRESS\s*\(\s*\)")

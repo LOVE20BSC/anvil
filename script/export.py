@@ -70,7 +70,8 @@ CONTRACTS = {
     "GroupJoinScopeSource": ("GROUP_JOIN_SCOPE_SOURCE_ADDRESS", "group-chat"),
     "TokenMainManager": ("TOKEN_MAIN_MANAGER_ADDRESS", "group-chat"),
     "TokenGovManager": ("TOKEN_GOV_MANAGER_ADDRESS", "group-chat"),
-    "GroupActionChatManager": ("GROUP_ACTION_CHAT_MANAGER_ADDRESS", "group-chat"),
+    "GroupActionMainManager": ("GROUP_ACTION_MAIN_MANAGER_ADDRESS", "group-chat"),
+    "GroupActionGovManager": ("GROUP_ACTION_GOV_MANAGER_ADDRESS", "group-chat"),
     # periphery / tools (appended to DeployLocal's sequence, see that file's Order note)
     "BatchTransfer": ("BATCH_TRANSFER_ADDRESS", "tools"),
     "LOVE20Hub": ("HUB_ADDRESS", "periphery"),
@@ -107,7 +108,7 @@ ABI_SOURCES = {
         for name in (
             "AirdropDistributor", "LOVE20Token", "Phase", "Launch", "MemberNFT", "Stake",
             "Submit", "Vote", "Mint", "LpExecutor", "GroupActionExecutor", "GroupServiceExecutor",
-            "GroupChat", "GroupActionChatManager", "BatchTransfer", "LOVE20Hub",
+            "GroupChat", "GroupActionMainManager", "GroupActionGovManager", "BatchTransfer", "LOVE20Hub",
         )
     },
     **{name: DEX_BUILD / path for name, path in DEX_ABI_SOURCES.items()},
@@ -158,13 +159,13 @@ def validate_code_bindings(deployment) -> list[tuple[str, str]]:
         for name in LINKED_LIBRARIES
     )
     if (
-        len(CONTRACTS) != 30
+        len(CONTRACTS) != 31
         or len(LINKED_LIBRARIES) != 6
-        or len(expected) != 36
-        or len({name for name, _, _ in expected}) != 36
+        or len(expected) != 37
+        or len({name for name, _, _ in expected}) != 37
     ):
         raise ValueError(
-            "code binding spec must contain CONTRACTS=30 plus LINKED_LIBRARIES=6, "
+            "code binding spec must contain CONTRACTS=31 plus LINKED_LIBRARIES=6, "
             f"found contracts={len(CONTRACTS)}, libraries={len(LINKED_LIBRARIES)}, "
             f"unique names={len({name for name, _, _ in expected})}"
         )

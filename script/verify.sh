@@ -2,7 +2,7 @@
 # Independent post-deployment verification.
 #
 # Contract checks use `cast call` / `cast code` against the live node - nothing is read back from the
-# deployment scripts' own logs, so a script that lies cannot make this pass. The exact 36-entry
+# deployment scripts' own logs, so a script that lies cannot make this pass. The exact 37-entry
 # address schema comes from the selected chain's export, which is what the frontend consumes. Each
 # runtime bytecode read also produces a Keccak-256 fingerprint for the report.
 #
@@ -109,7 +109,7 @@ if code_bindings="$(python3 "$ROOT/script/export.py" --code-bindings "$JSON" 2>&
     CODE_BINDINGS_OK=1
 else
     FAILED=1
-    printf '  \033[0;31mFAIL\033[0m deployment address table cannot be parsed as the 36-entry schema\n'
+    printf '  \033[0;31mFAIL\033[0m deployment address table cannot be parsed as the 37-entry schema\n'
     printf '%s\n' "$code_bindings"
 fi
 
@@ -130,7 +130,8 @@ GROUP_CHAT="$(json_addr GROUP_CHAT_ADDRESS)"
 GOV_VOTED_BAN_SOURCE="$(json_addr GOV_VOTED_BAN_SOURCE_ADDRESS)"
 TOKEN_MAIN_MANAGER="$(json_addr TOKEN_MAIN_MANAGER_ADDRESS)"
 TOKEN_GOV_MANAGER="$(json_addr TOKEN_GOV_MANAGER_ADDRESS)"
-GROUP_ACTION_CHAT_MANAGER="$(json_addr GROUP_ACTION_CHAT_MANAGER_ADDRESS)"
+GROUP_ACTION_MAIN_MANAGER="$(json_addr GROUP_ACTION_MAIN_MANAGER_ADDRESS)"
+GROUP_ACTION_GOV_MANAGER="$(json_addr GROUP_ACTION_GOV_MANAGER_ADDRESS)"
 WETH="$(json_addr WETH_ADDRESS)"
 FACTORY="$(json_addr UNISWAP_V2_FACTORY_ADDRESS)"
 ROUTER="$(json_addr UNISWAP_V2_ROUTER02_ADDRESS)"
@@ -141,7 +142,7 @@ MULTICALL3="$(json_addr MULTICALL3_ADDRESS)"
 # 1. code at every exported address
 # ------------------------------------------------------------------------------------------------
 say "  -- code at every exported address --"
-EXPECTED_CODE_ROWS=36
+EXPECTED_CODE_ROWS=37
 CODE_ROWS=()
 CODE_FAILURES=0
 if [ "$CODE_BINDINGS_OK" -eq 1 ]; then
@@ -279,13 +280,17 @@ check_manager() {
 
 check_manager "TokenMainManager" "$TOKEN_MAIN_MANAGER"
 check_manager "TokenGovManager" "$TOKEN_GOV_MANAGER"
-check_manager "GroupActionChatManager" "$GROUP_ACTION_CHAT_MANAGER"
-check "GroupActionChatManager.GROUP_ACTION_EXECUTOR_ADDRESS()" "$GROUP_ACTION_EXECUTOR" \
-    "$(call "$GROUP_ACTION_CHAT_MANAGER" 'GROUP_ACTION_EXECUTOR_ADDRESS()(address)')"
-check "GroupActionChatManager.RECENT_ROUNDS()" "$GROUP_CHAT_ACTION_RECENT_ROUNDS" \
-    "$(call "$GROUP_ACTION_CHAT_MANAGER" 'RECENT_ROUNDS()(uint256)')"
-check "GroupActionChatManager.SUBMIT_ADDRESS()" "$SUBMIT" \
-    "$(call "$GROUP_ACTION_CHAT_MANAGER" 'SUBMIT_ADDRESS()(address)')"
+check_manager "GroupActionMainManager" "$GROUP_ACTION_MAIN_MANAGER"
+check_manager "GroupActionGovManager" "$GROUP_ACTION_GOV_MANAGER"
+for action_manager in "$GROUP_ACTION_MAIN_MANAGER" "$GROUP_ACTION_GOV_MANAGER"; do
+    contract="GroupAction$( [ "$action_manager" = "$GROUP_ACTION_MAIN_MANAGER" ] && echo Main || echo Gov )Manager"
+    check "$contract.GROUP_ACTION_EXECUTOR_ADDRESS()" "$GROUP_ACTION_EXECUTOR" \
+        "$(call "$action_manager" 'GROUP_ACTION_EXECUTOR_ADDRESS()(address)')"
+    check "$contract.RECENT_ROUNDS()" "$GROUP_CHAT_ACTION_RECENT_ROUNDS" \
+        "$(call "$action_manager" 'RECENT_ROUNDS()(uint256)')"
+    check "$contract.SUBMIT_ADDRESS()" "$SUBMIT" \
+        "$(call "$action_manager" 'SUBMIT_ADDRESS()(address)')"
+done
 
 # ------------------------------------------------------------------------------------------------
 # 4. phase (must be 1 on a fresh bootstrap; a long-running local chain may be higher)
