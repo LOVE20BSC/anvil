@@ -19,7 +19,7 @@
     "GROUP_MEMBER_SCOPE_ADDRESS": "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
     "GROUP_SERVICE_EXECUTOR_ADDRESS": "0x3Aa5ebB10DC797CAC828524e59A333d0A371443c",
     "GROUP_SERVICE_MEMBER_REWARDS_LIBRARY_ADDRESS": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    "GROUP_SERVICE_RECIPIENTS_LIBRARY_ADDRESS": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+    "GROUP_SERVICE_PARTNERS_LIBRARY_ADDRESS": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
     "HUB_ADDRESS": "0x9E545E3C0baAB3E08CdfD552C960A1050f373042",
     "LAUNCH_ADDRESS": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
     "LOVE20_TOKEN_ADDRESS": "0x8dAF17A20c9DBA35f005b6324F493785D239719d",
@@ -151,7 +151,7 @@
       "blockNumber": 6,
       "group": "action-library"
     },
-    "GroupServiceRecipients": {
+    "GroupServicePartners": {
       "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
       "blockNumber": 7,
       "group": "action-library"
@@ -282,7 +282,7 @@
     "GroupActionRewards": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
     "GroupActionVerify": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
     "GroupServiceMemberRewards": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    "GroupServiceRecipients": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
+    "GroupServicePartners": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
   },
   "network": "anvil31337_dev",
   "params": {
@@ -302,7 +302,7 @@
       "GroupActionGovManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
       "GroupActionMainManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
       "GroupChat": "82003b475605626172c9ac6132abf777acab2096704aec62db569efb762516d2",
-      "GroupServiceExecutor": "a5b7152573903044ccb2c9a517067c3328b60cd8a798cd77eebf0796401401bb",
+      "GroupServiceExecutor": "d915e4756bc6fdc0ebb8f6814243981274aa2d8ac4d431b526b96a004617705e",
       "LOVE20Hub": "9e84337cd1538b418613be9a8374aa14ef5cf00eccd28cf9006081f17b640243",
       "LOVE20Token": "1088d5389d3785ae27a6d51c530fce4e9e19b8b9944bd3fd041c4716121b08a1",
       "Launch": "64046b2f28d0da33c730a114f6aa0ddbc9294f5b69b292a47f730b4b1ffeeb4c",
@@ -326,12 +326,14 @@
     },
     "repos": {
       "action": {
-        "commit": "f43580c1e6bef7ce272dcbffc74d77db5ccd09e3",
-        "kind": "commit"
+        "baseCommit": "f43580c1e6bef7ce272dcbffc74d77db5ccd09e3",
+        "kind": "working-tree",
+        "sha256": "4bb9d6194ebcac3c7805b04edf8262ca43d9a3f0bdd237bf51bce662c3a24114"
       },
       "anvil": {
-        "commit": "174aba64a0a18e06b1c66e764dc2aabb3e63e654",
-        "kind": "commit"
+        "baseCommit": "e4405cf0fc03c64be55dd1f015d8a31d658fce2f",
+        "kind": "working-tree",
+        "sha256": "73f4cf11ba71a5da71e74f55be2930842c357f7c272a55945c532ee4076633ec"
       },
       "core": {
         "commit": "d34c0e8f730db0bd0b1928fea1d5c965eb9c1ccc",

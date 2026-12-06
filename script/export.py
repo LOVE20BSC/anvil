@@ -83,7 +83,7 @@ LINKED_LIBRARIES = (
     "GroupActionRewards",
     "GroupActionVerify",
     "GroupServiceMemberRewards",
-    "GroupServiceRecipients",
+    "GroupServicePartners",
 )
 
 EVM_ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
