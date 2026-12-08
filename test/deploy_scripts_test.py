@@ -62,7 +62,7 @@ EXPECTED_LINKED_LIBRARIES = {
     "GroupActionRewards",
     "GroupActionVerify",
     "GroupServiceMemberRewards",
-    "GroupServiceRecipients",
+    "GroupServicePartners",
 }
 
 EXPECTED_ADDRESS_KEYS = {

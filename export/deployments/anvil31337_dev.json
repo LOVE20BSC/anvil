@@ -298,7 +298,7 @@
     "abiSha256": {
       "AirdropDistributor": "a944c8df71bac28abbb01e96ca9e70b0e7c59ec050f148c0518ef176a55ab435",
       "BatchTransfer": "9184f987343809463cff9afdcf19e35e726fae3c06f3d3c367ba4a318ecd0c83",
-      "GroupActionExecutor": "9a2f996cc12a93f02cac6e38f13dc6789756932a37df68d4f3016ecbc352979a",
+      "GroupActionExecutor": "03f69898771ae031a400be62b1eb2a3a4b7545c5d307e6fd422418ff004b5626",
       "GroupActionGovManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
       "GroupActionMainManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
       "GroupChat": "82003b475605626172c9ac6132abf777acab2096704aec62db569efb762516d2",
@@ -326,17 +326,16 @@
     },
     "repos": {
       "action": {
-        "baseCommit": "f43580c1e6bef7ce272dcbffc74d77db5ccd09e3",
-        "kind": "working-tree",
-        "sha256": "4bb9d6194ebcac3c7805b04edf8262ca43d9a3f0bdd237bf51bce662c3a24114"
+        "commit": "9c1adad08de6cb37086aa2185ac4450ff34f4958",
+        "kind": "commit"
       },
       "anvil": {
-        "baseCommit": "e4405cf0fc03c64be55dd1f015d8a31d658fce2f",
+        "baseCommit": "dbc5f0f08e16f3f11d85aed36a562c084d38dfaf",
         "kind": "working-tree",
-        "sha256": "73f4cf11ba71a5da71e74f55be2930842c357f7c272a55945c532ee4076633ec"
+        "sha256": "fdbaeebd6759f357e65bc24865b8d4a0176dfdfa561e172d6dd4accc7248a3dc"
       },
       "core": {
-        "commit": "d34c0e8f730db0bd0b1928fea1d5c965eb9c1ccc",
+        "commit": "b544b1163207f932a1cb267f9d402a7feb24b04c",
         "kind": "commit"
       },
       "dex": {
@@ -344,7 +343,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "889e4d8bc6a2ac03d1f8c5f075daccc7dbb8ebf8",
+        "commit": "85fea017b781c0d665f73f6eec279b65e4808539",
         "kind": "commit"
       },
       "libs": {
@@ -352,7 +351,7 @@
         "kind": "commit"
       },
       "periphery": {
-        "commit": "05b4ca4e888dd8f6814fd9bea0c3e2257467c599",
+        "commit": "466ad8578fd08cb81807821f9fa53da19f44bf53",
         "kind": "commit"
       },
       "tools": {
