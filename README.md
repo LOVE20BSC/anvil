@@ -378,6 +378,15 @@ records its size and Keccak-256 fingerprint in `VERIFIED.md`, and fails on empty
 or an invalid digest. The fingerprint identifies live deployed bytes. It is not automatically
 compared with a local build artifact.
 
+The deploy-script suite (`test/deploy_scripts_test.py`) pins the same set from the executors'
+`linkReferences` in `out/`, so it only works against **unlinked** artifacts. A deployment overwrites
+`out/` with linked ones, whose `linkReferences` is empty, and the suite then reports that none of the
+six libraries is linked — the reason `make test` always rebuilds unlinked first:
+
+```bash
+make test   # forge build --force --deny warnings (no libraries), then python3 test/deploy_scripts_test.py
+```
+
 ---
 
 ## 8. External inputs, and what this repo does not do

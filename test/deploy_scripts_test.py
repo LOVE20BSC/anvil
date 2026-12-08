@@ -168,6 +168,12 @@ def executor_link_targets(executor: str) -> dict[str, set[str]]:
     if not artifact.is_file():
         raise AssertionError(f"missing {artifact}; run `forge build --force --deny warnings` first")
     references = json.loads(artifact.read_text())["bytecode"]["linkReferences"]
+    if not references:
+        raise AssertionError(
+            f"{artifact} has empty linkReferences: out/ holds the *linked* artifact left by a "
+            "deployment (FOUNDRY_LIBRARIES). Rebuild unlinked first: `make test`, or "
+            "`forge build --force --deny warnings`."
+        )
     targets: dict[str, set[str]] = {}
     action_prefix = f"{SIBLINGS_PREFIX}/action/"
     for source, contracts in references.items():

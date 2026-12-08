@@ -38,7 +38,7 @@ export PROFILE
 PINNED ?= 0
 export PINNED
 
-.PHONY: help bootstrap build preflight fixture anvil stop fresh multicall3 libraries deploy seed export verify clean all pin pin-status unpin pin-lock
+.PHONY: help bootstrap build preflight fixture anvil stop fresh multicall3 libraries deploy seed export verify test clean all pin pin-status unpin pin-lock
 
 help:
 	@echo "LOVE20BSC local chain (profile: $(PROFILE))"
@@ -57,6 +57,8 @@ help:
 	@echo "    make seed        advance to the claim round, airdrop claims, MemberNFTs, liquidity, ETH balances"
 	@echo "    make export      write the selected port's address book and ABIs (needs the running node)"
 	@echo "    make verify      cast assertions over every exported address -> VERIFIED.md in its export"
+	@echo ""
+	@echo "  make test          rebuild unlinked artifacts (forge build --force --deny warnings), then run the deploy-script suite"
 	@echo ""
 	@echo "  make stop          stop the anvil this repo started (default port; non-default .anvil/<port>/)"
 	@echo "  make clean         stop this repo's anvil; remove the selected port's build, export and runtime state"
@@ -112,6 +114,15 @@ export:
 
 verify:
 	@$(LOCAL) verify
+
+# The deploy-script suite pins the exported library set from the executors' linkReferences, so it
+# must read *unlinked* artifacts. A deployment compiles DeployLocal with FOUNDRY_LIBRARIES and
+# overwrites out/ with linked artifacts, whose linkReferences is empty; the suite would then report
+# that none of the six libraries is linked. Always rebuild unlinked first — no library arguments
+# here on purpose — and only then run the suite.
+test:
+	@forge build --force --deny warnings
+	@python3 test/deploy_scripts_test.py
 
 clean:
 	@$(LOCAL) clean
