@@ -330,9 +330,8 @@
         "kind": "commit"
       },
       "anvil": {
-        "baseCommit": "dbc5f0f08e16f3f11d85aed36a562c084d38dfaf",
-        "kind": "working-tree",
-        "sha256": "fdbaeebd6759f357e65bc24865b8d4a0176dfdfa561e172d6dd4accc7248a3dc"
+        "commit": "a9e771666c64b11ccbdd87085a6d7b6edb64576a",
+        "kind": "commit"
       },
       "core": {
         "commit": "b544b1163207f932a1cb267f9d402a7feb24b04c",
