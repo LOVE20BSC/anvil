@@ -235,7 +235,7 @@ export/
   "chainId": 31337,
   "rpcUrl": "http://127.0.0.1:8545",
   "deployer": "0xf39Fd…2266",
-  "deployBlock": 25,
+  "deployBlock": 37,
   "contracts": { "Launch": { "address": "0x…", "blockNumber": 24, "group": "core" }, … },
   "addresses": { "LAUNCH_ADDRESS": "0x…", … },      // same keys as params files
   "libraries": { "GroupActionJoin": "0x…", … },
