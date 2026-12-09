@@ -315,7 +315,7 @@
       "GroupActionMainManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
       "GroupChat": "82003b475605626172c9ac6132abf777acab2096704aec62db569efb762516d2",
       "GroupManager": "70936edc20969ac0aecb3c4a3cac1b46ec3574a52300874fbb5e0d295beacc2f",
-      "GroupMemberRelation": "ab7de1f7f3cb598ed50dc13a455b7083d935a941973f50c609093ca22a46e6ab",
+      "GroupMemberRelation": "ca36a9ccddc8d41cbb04b90d25ce19a219cbd643d3397890cace211a570485b9",
       "GroupServiceExecutor": "ce93c22a6f67e57a39e08048a06c2dd1d06fd8c9d27e8bce0b1cfde38239589e",
       "LOVE20Hub": "9e84337cd1538b418613be9a8374aa14ef5cf00eccd28cf9006081f17b640243",
       "LOVE20Token": "1088d5389d3785ae27a6d51c530fce4e9e19b8b9944bd3fd041c4716121b08a1",
@@ -340,11 +340,11 @@
     },
     "repos": {
       "action": {
-        "commit": "a788c438718408e9bf870d75e8d867d599bc87a6",
+        "commit": "56a8e0990501ece392ee83582056ff5381cb0071",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "52bcb9bec5f2dfb0340fe1f94075bf48f7807555",
+        "commit": "5369709ef4a1c2ccbaace9bd6b704d4f9beaeebe",
         "kind": "commit"
       },
       "core": {
@@ -356,7 +356,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "f1fa4c1214e5ccd3ba04eb04cf8b2cf803b5b074",
+        "commit": "7f9b8fe72774c7b6083895c81f0cbaf054a1611b",
         "kind": "commit"
       },
       "libs": {

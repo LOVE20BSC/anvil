@@ -25,11 +25,11 @@
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "a788c438718408e9bf870d75e8d867d599bc87a6"
+      "sha": "56a8e0990501ece392ee83582056ff5381cb0071"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",
-      "sha": "f1fa4c1214e5ccd3ba04eb04cf8b2cf803b5b074"
+      "sha": "7f9b8fe72774c7b6083895c81f0cbaf054a1611b"
     },
     "libs": {
       "url": "https://github.com/LOVE20BSC/libs.git",
