@@ -81,6 +81,8 @@ EXPECTED_ADDRESS_KEYS = {
     "VOTE_ADDRESS",
     "MINT_ADDRESS",
     "LP_EXECUTOR_ADDRESS",
+    "GROUP_MANAGER_ADDRESS",
+    "GROUP_MEMBER_RELATION_ADDRESS",
     "GROUP_ACTION_EXECUTOR_ADDRESS",
     "GROUP_SERVICE_EXECUTOR_ADDRESS",
     "GROUP_ADMIN_ADDRESS",
@@ -115,6 +117,8 @@ EXPECTED_CONTRACTS = {
     "Vote": ("VOTE_ADDRESS", "core"),
     "Mint": ("MINT_ADDRESS", "core"),
     "LpExecutor": ("LP_EXECUTOR_ADDRESS", "action"),
+    "GroupManager": ("GROUP_MANAGER_ADDRESS", "action"),
+    "GroupMemberRelation": ("GROUP_MEMBER_RELATION_ADDRESS", "action"),
     "GroupActionExecutor": ("GROUP_ACTION_EXECUTOR_ADDRESS", "action"),
     "GroupServiceExecutor": ("GROUP_SERVICE_EXECUTOR_ADDRESS", "action"),
     "GroupAdmin": ("GROUP_ADMIN_ADDRESS", "group-chat"),
@@ -185,16 +189,16 @@ def executor_link_targets(executor: str) -> dict[str, set[str]]:
 
 
 class DeployScriptsTest(unittest.TestCase):
-    def test_deploy_local_writes_the_exact_31_address_keys(self):
+    def test_deploy_local_writes_the_exact_33_address_keys(self):
         source = DEPLOY_SOURCE.read_text()
         actual = set(re.findall(r'vm\.serializeAddress\(out,\s*"([A-Z0-9_]+)"', source))
         self.assertEqual(actual, EXPECTED_ADDRESS_KEYS)
-        self.assertEqual(len(actual), 31)
+        self.assertEqual(len(actual), 33)
 
     def test_export_contract_mapping_is_exact(self):
         module = load_export_module()
         self.assertEqual(module.CONTRACTS, EXPECTED_CONTRACTS)
-        self.assertEqual(len(module.CONTRACTS), 31)
+        self.assertEqual(len(module.CONTRACTS), 33)
         self.assertEqual(set(module.LINKED_LIBRARIES), EXPECTED_LINKED_LIBRARIES)
         self.assertEqual(len(module.LINKED_LIBRARIES), 6)
         self.assertEqual(
@@ -219,8 +223,8 @@ class DeployScriptsTest(unittest.TestCase):
         module = load_export_module()
         expected_names = [*module.CONTRACTS, *module.LINKED_LIBRARIES]
         self.assertEqual([name for name, _ in rows], expected_names)
-        self.assertEqual(len(rows), 37)
-        self.assertEqual(len({address.lower() for _, address in rows}), 37)
+        self.assertEqual(len(rows), 39)
+        self.assertEqual(len({address.lower() for _, address in rows}), 39)
 
         deployment = json.loads(DEPLOYMENT_EXPORT_SOURCE.read_text())
         for name, address in rows:
@@ -247,13 +251,15 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertIn("GroupActionGovManager", module.ABI_SOURCES)
         self.assertNotIn("GroupActionChatManager", module.ABI_SOURCES)
         self.assertNotIn("Action" + "Target", module.ABI_SOURCES)
-        self.assertEqual(len(module.ABI_SOURCES), 22)
+        self.assertEqual(len(module.ABI_SOURCES), 24)
 
     def test_executor_creation_order_and_constructor_inputs(self):
         source = DEPLOY_SOURCE.read_text()
         required = (
             "new LpExecutor(deployed.mint)",
-            "new GroupActionExecutor(deployed.mint)",
+            "new GroupManager(deployed.mint)",
+            "new GroupMemberRelation(deployed.groupManager)",
+            "new GroupActionExecutor(deployed.mint, deployed.groupManager, deployed.groupMemberRelation)",
             "new GroupServiceExecutor(deployed.groupActionExecutor)",
         )
         positions = []
@@ -418,11 +424,11 @@ class DeployScriptsTest(unittest.TestCase):
             source,
         )
         self.assertIn(
-            "deployment address table cannot be parsed as the 37-entry schema",
+            "deployment address table cannot be parsed as the 39-entry schema",
             source,
         )
         self.assertIn('runtime_code_evidence "$address"', source)
-        self.assertIn("EXPECTED_CODE_ROWS=37", source)
+        self.assertIn("EXPECTED_CODE_ROWS=39", source)
         self.assertIn("runtime fingerprints", source)
         self.assertIn("runtime bytecode Keccak-256", source)
         self.assertIn("not compared with a", source)

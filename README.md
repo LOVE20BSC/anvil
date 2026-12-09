@@ -126,9 +126,11 @@ Submit
 Vote
 Mint
 LpExecutor
-GroupActionExecutor             linked against GroupActionJoin, GroupActionManager, GroupActionVerify,
-                                GroupActionRewards
-GroupServiceExecutor            linked against GroupServiceMemberRewards, GroupServiceRecipients
+GroupManager
+GroupMemberRelation
+GroupActionExecutor             (mint, GroupManager, GroupMemberRelation); linked against GroupActionJoin,
+                                GroupActionManager, GroupActionVerify, GroupActionRewards
+GroupServiceExecutor            linked against GroupServiceMemberRewards, GroupServicePartners
 GroupAdmin
 GroupChat
 GroupChatBanList
@@ -269,7 +271,7 @@ the chain value and the exported value. Missing inputs fail the export instead o
 override starts the chain elsewhere.
 
 ABIs exported: `MemberNFT`, `LOVE20Token`, `Launch`, `Stake`, `Submit`, `Vote`, `Mint`, `Phase`,
-`AirdropDistributor`, `LpExecutor`,
+`AirdropDistributor`, `LpExecutor`, `GroupManager`, `GroupMemberRelation`,
 `GroupActionExecutor`, `GroupServiceExecutor`, `GroupChat`, `UniswapV2Router02`,
 `UniswapV2Factory`, `UniswapV2Pair`, `Multicall3`, plus `WETH9` (the UI needs
 `deposit()`/`withdraw()`), `GroupActionMainManager`, `GroupActionGovManager`, `BatchTransfer` (tools)
@@ -588,8 +590,9 @@ The report also re-checks the wiring graph (`router.factory()`, `router.WETH()`,
 `GroupChat.GROUP_ADDRESS()`, …) and that the committed export's `deployer`, `params.*` and
 `uniswapV2.feeTo` agree with the chain (including a non-zero deployer ETH balance), so a stale or
 hand-edited export cannot pass `make verify`. Its address table records the live size and
-Keccak-256 digest for all 36 exported contract entries, including the six linked libraries. The
-digest is a deployment fingerprint, not an automatic comparison with local build output.
+Keccak-256 digest for all 39 exported contract entries (33 contracts plus the six linked
+libraries). The digest is a deployment fingerprint, not an automatic comparison with local build
+output.
 
 > The verification report records the port used for the checked deployment. The committed
 > `export/deployments/anvil31337_dev.json` carries the profile's canonical `rpcUrl`

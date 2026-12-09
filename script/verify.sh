@@ -2,7 +2,7 @@
 # Independent post-deployment verification.
 #
 # Contract checks use `cast call` / `cast code` against the live node - nothing is read back from the
-# deployment scripts' own logs, so a script that lies cannot make this pass. The exact 37-entry
+# deployment scripts' own logs, so a script that lies cannot make this pass. The exact 39-entry
 # address schema comes from the selected chain's export, which is what the frontend consumes. Each
 # runtime bytecode read also produces a Keccak-256 fingerprint for the report.
 #
@@ -109,7 +109,7 @@ if code_bindings="$(python3 "$ROOT/script/export.py" --code-bindings "$JSON" 2>&
     CODE_BINDINGS_OK=1
 else
     FAILED=1
-    printf '  \033[0;31mFAIL\033[0m deployment address table cannot be parsed as the 37-entry schema\n'
+    printf '  \033[0;31mFAIL\033[0m deployment address table cannot be parsed as the 39-entry schema\n'
     printf '%s\n' "$code_bindings"
 fi
 
@@ -142,7 +142,7 @@ MULTICALL3="$(json_addr MULTICALL3_ADDRESS)"
 # 1. code at every exported address
 # ------------------------------------------------------------------------------------------------
 say "  -- code at every exported address --"
-EXPECTED_CODE_ROWS=37
+EXPECTED_CODE_ROWS=39
 CODE_ROWS=()
 CODE_FAILURES=0
 if [ "$CODE_BINDINGS_OK" -eq 1 ]; then

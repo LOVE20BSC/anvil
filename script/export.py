@@ -58,6 +58,8 @@ CONTRACTS = {
     "Vote": ("VOTE_ADDRESS", "core"),
     "Mint": ("MINT_ADDRESS", "core"),
     "LpExecutor": ("LP_EXECUTOR_ADDRESS", "action"),
+    "GroupManager": ("GROUP_MANAGER_ADDRESS", "action"),
+    "GroupMemberRelation": ("GROUP_MEMBER_RELATION_ADDRESS", "action"),
     "GroupActionExecutor": ("GROUP_ACTION_EXECUTOR_ADDRESS", "action"),
     "GroupServiceExecutor": ("GROUP_SERVICE_EXECUTOR_ADDRESS", "action"),
     "GroupAdmin": ("GROUP_ADMIN_ADDRESS", "group-chat"),
@@ -107,7 +109,8 @@ ABI_SOURCES = {
         name: BUILD_OUT / f"{name}.sol" / f"{name}.json"
         for name in (
             "AirdropDistributor", "LOVE20Token", "Phase", "Launch", "MemberNFT", "Stake",
-            "Submit", "Vote", "Mint", "LpExecutor", "GroupActionExecutor", "GroupServiceExecutor",
+            "Submit", "Vote", "Mint", "LpExecutor", "GroupManager", "GroupMemberRelation",
+            "GroupActionExecutor", "GroupServiceExecutor",
             "GroupChat", "GroupActionMainManager", "GroupActionGovManager", "BatchTransfer", "LOVE20Hub",
         )
     },
@@ -159,13 +162,13 @@ def validate_code_bindings(deployment) -> list[tuple[str, str]]:
         for name in LINKED_LIBRARIES
     )
     if (
-        len(CONTRACTS) != 31
+        len(CONTRACTS) != 33
         or len(LINKED_LIBRARIES) != 6
-        or len(expected) != 37
-        or len({name for name, _, _ in expected}) != 37
+        or len(expected) != 39
+        or len({name for name, _, _ in expected}) != 39
     ):
         raise ValueError(
-            "code binding spec must contain CONTRACTS=31 plus LINKED_LIBRARIES=6, "
+            "code binding spec must contain CONTRACTS=33 plus LINKED_LIBRARIES=6, "
             f"found contracts={len(CONTRACTS)}, libraries={len(LINKED_LIBRARIES)}, "
             f"unique names={len({name for name, _, _ in expected})}"
         )
