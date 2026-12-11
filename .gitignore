@@ -19,12 +19,13 @@
 /.anvil/
 *.log
 
-# Intermediate export artifacts. The FINAL export is committed:
+# Deployment inputs for the frontend are committed:
 #   export/deployments/<profile>.json   address book + block numbers + chain id (frontend input)
 #   export/abis/<Contract>.json         the ABI array per contract (frontend input)
 #   export/airdrop/<profile>.json       the snapshot with proofs (frontend input)
-#   export/VERIFIED.md                  the verification report
-# These three are re-generated on every run and would churn the diff for no benefit:
+# The verification report contains one run's local-chain observations and is regenerated each run.
+/export/VERIFIED.md
+# These intermediate files are also regenerated and do not belong in the deployment export:
 export/deployments/*.addresses.json
 export/deployments/*.multicall3.json
 export/libraries.json

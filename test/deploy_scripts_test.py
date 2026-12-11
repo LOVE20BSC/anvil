@@ -414,7 +414,7 @@ class DeployScriptsTest(unittest.TestCase):
             self.assertIn(f'call "$action_manager" \'{getter}', source)
         self.assertIn('call "$manager" \'VOTE_ADDRESS()(address)\'', source)
 
-    def test_verify_report_records_live_runtime_keccak_and_pinned_reproduction(self):
+    def test_verify_report_records_live_runtime_keccak_and_build_mode(self):
         source = VERIFY_SOURCE.read_text()
         helper = RUNTIME_CODE_SOURCE.read_text()
         readme = (ROOT / "README.md").read_text()
@@ -429,20 +429,21 @@ class DeployScriptsTest(unittest.TestCase):
         )
         self.assertIn('runtime_code_evidence "$address"', source)
         self.assertIn("EXPECTED_CODE_ROWS=39", source)
-        self.assertIn("runtime fingerprints", source)
-        self.assertIn("runtime bytecode Keccak-256", source)
-        self.assertIn("not compared with a", source)
-        self.assertIn("| reproduction mode | $SOURCE_MODE |", source)
+        self.assertIn("指纹覆盖合约数", source)
+        self.assertIn("运行时代码 Keccak-256", source)
+        self.assertIn("| 复现模式 | $SOURCE_MODE |", source)
+        self.assertIn("SOURCE_MODE=\"PINNED=1（按 siblings.lock 选择固定依赖快照）\"", source)
+        self.assertIn("say \"  全部检查通过 — 报告已写入", source)
+        self.assertIn("say \"  验证失败 — 请查看", source)
+        self.assertIn("尚未铸造的索引为 ${UNCLAIMED_INDEX}", source)
+        self.assertNotIn("$UNCLAIMED_INDEX）", source)
         self.assertIn("provenance.repos", source)
         self.assertIn('if [ "${#CODE_ROWS[@]}" -gt 0 ]', source)
         self.assertIn("make bootstrap$PINNED_ARG$PORT_ARG", source)
         self.assertIn("make verify$PINNED_ARG$PORT_ARG", source)
         self.assertIn("cast code $PHASE --rpc-url $RPC_URL | cast keccak", source)
         self.assertNotIn("cast code <address>", source)
-        self.assertIn(
-            r"make (bootstrap|verify)( PINNED=1)? PORT=",
-            readme,
-        )
+        self.assertIn("EXPORT_DIR=\"$PWD/export\" make verify PORT=9010", readme)
         self.assertIn(
             'code="$(cast code "$1" --rpc-url "$RPC_URL" 2>/dev/null)"',
             helper,

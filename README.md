@@ -1,125 +1,86 @@
-# LOVE20BSC — local chain (`anvil31337_dev`)
+# LOVE20BSC — 本地链（`anvil31337_dev`）
 
-One command starts a local anvil node and leaves it with the **entire protocol stack deployed,
-seeded, exported and verified**:
+运行一条命令即可启动本地 Anvil 节点，并完成**整套协议部署、初始数据写入、导出和验证**：
 
 ```bash
 make bootstrap
 ```
 
-Chain: **chainId 31337**, `http://127.0.0.1:8545`, `--accounts 20 --block-time 1 --gas-limit 60000000
---code-size-limit 100000 --base-fee 1000000000` (the flags are in
-[`params/anvil31337_dev/network.params`](params/anvil31337_dev/network.params); bootstrap starts in
-automine mode and switches interval mining on after verify — see §2).
+链参数为 **chainId 31337**、`http://127.0.0.1:8545`、`--accounts 20 --block-time 1 --gas-limit 60000000
+--code-size-limit 100000 --base-fee 1000000000`（参数见
+[`params/anvil31337_dev/network.params`](params/anvil31337_dev/network.params)；bootstrap 以 automine 模式启动，验证后再开启定时挖矿，详见 §2）。
 
-Ports are parameterised (`PORT=…` / `ANVIL_PORT=…`) because a machine often runs more than one
-chain. **8545 is the default "human" chain** — a developer's browser wallet is connected to it, so
-automated runs must never bootstrap or revert it. The frontend e2e suite therefore runs a second,
-disposable chain on **8555**. The default port 8545 keeps its PID and logs in `.anvil/`, its Foundry
-output in `out/`, `cache/` and `broadcast/`, and its export in `export/`. Every other port keeps its
-runtime files, fixture, Foundry output and export under `.anvil/<port>/`. `make stop PORT=8555` and
-`make clean PORT=8555` affect the 8555 deployment only.
+端口通过 `PORT=…` / `ANVIL_PORT=…` 设置，因为一台机器通常会同时运行多条链。**8545 是默认的“人工链”**，开发者的浏览器钱包可能连接在这条链上，所以自动化任务不得对它执行 bootstrap、停止或清理操作。前端 e2e 测试因此在 **8555** 上运行另一条可随时销毁的链。默认端口 8545 的 PID 和日志保存在 `.anvil/`，Foundry 输出保存在 `out/`、`cache/` 和 `broadcast/`，导出文件保存在 `export/`。其他端口的运行文件、夹具、Foundry 输出和导出文件都保存在 `.anvil/<port>/` 下。`make stop PORT=8555` 和 `make clean PORT=8555` 只影响 8555 上的部署。
 
-The pid file keeps its existing first three fields, `PID HOST PORT`, and appends a `START_ID`
-derived from the portable `ps` process start identity. Stop and clean signal a process only when
-that identity still matches, the executable is exactly `anvil`, and the command contains the exact
-chain-id, host, and port option/value pairs. Stop waits up to five seconds for that process to exit
-and leaves the pid file in place on timeout or signal failure. Before a launch, a complete record
-for a process that has already exited is removed as stale. A live or unprovable record blocks the
-launch before the log is truncated. A live legacy three-field record cannot prove that the pid was
-not recycled, so it is left untouched and `make clean` aborts before removing runtime or build
-artifacts.
+PID 文件保留原有的前三个字段 `PID HOST PORT`，并追加一个根据可移植的 `ps` 进程启动标识计算出的 `START_ID`。只有进程启动标识仍匹配、可执行文件确切为 `anvil`，且命令行包含完全匹配的 chain-id、host 和 port 选项和值时，stop 和 clean 才会向该进程发送信号。stop 最多等待该进程退出 5 秒。超时或发送信号失败时会保留 PID 文件。启动前会清理已退出进程的完整过期记录。仍在运行或无法验证的记录会在日志被截断前阻止启动。仍在运行的旧式三字段记录无法证明 PID 未被系统重新分配，因此会原样保留，`make clean` 也会在删除运行或构建产物前中止。
 
-Startup cleanup uses the same one-shot SIGTERM and bounded wait. If a process with a recorded identity
-is still live when readiness fails, its four-field pid record and log are retained for recovery. If
-startup identity capture fails and the known child survives the bounded wait, the repository retains
-a three-field `PID HOST PORT` evidence record and log. Inspect both and terminate that process
-yourself before removing the record and retrying.
+启动清理使用同样的一次性 SIGTERM 和有时限等待。如果就绪检查失败时，带有已记录身份的进程仍在运行，则保留其四字段 PID 记录和日志以便恢复。如果启动身份采集失败，且已知子进程在限时等待后仍未退出，仓库会保留三字段 `PID HOST PORT` 证据记录和日志。请先检查两者并自行终止该进程，再移除记录并重试。
 
-The sibling repositories (`core/`, `action/`, `group-chat/`, `libs/`, `dex/`, `periphery/`,
-`tools/`) are **read-only inputs**. Nothing in this repo writes into them. Their Solidity sources are compiled through the
-`.siblings/*` remappings, and the UniswapV2 **Factory/Router/Pair** creation bytecode is read out of
-`dex/build/` instead of being recompiled. `WETH9Configurable` is the exception: its source
-(`dex/script/WETH9Configurable.sol`) is imported and compiled by this repo, then deployed with
-`new WETH9Configurable(...)`; no WETH bytecode is read from `dex/build`.
+兄弟仓库（`core/`、`action/`、`group-chat/`、`libs/`、`dex/`、`periphery/`、`tools/`）均为**只读输入**。本仓库不会向这些仓库写入内容。其 Solidity 源码通过 `.siblings/*` remapping 编译。UniswapV2 的 **Factory/Router/Pair** 创建字节码直接从 `dex/build/` 读取，不会重新编译。例外是 `WETH9Configurable`：本仓库导入并编译其源码（`dex/script/WETH9Configurable.sol`），再通过 `new WETH9Configurable(...)` 部署；不会从 `dex/build` 读取 WETH 字节码。
 
 ---
 
-## 1. Quick start
+## 1. 快速开始
 
 ```bash
-# from this directory (requires ~/.foundry/bin on PATH)
-make stop && make clean && make bootstrap   # ≈45–50 s, always from a fresh chain
-make verify             # re-run only the checks
-make stop               # stop the 8545 anvil this repo started
-make clean              # stop the 8545 anvil; remove build/export artifacts and 8545 runtime state
-make bootstrap PORT=8555   # second chain next to 8545, exporting to .anvil/8555/export/
-make stop PORT=8555        # stop the 8555 chain and keep its artifacts
+# 在本目录运行（需要将 ~/.foundry/bin 加入 PATH）
+make stop && make clean && make bootstrap   # 约 45–50 秒，始终从全新链开始
+make verify             # 仅重新运行检查
+make stop               # 停止本仓库启动的 8545 Anvil
+make clean              # 停止 8545 Anvil，删除构建/导出产物和 8545 运行状态
+make bootstrap PORT=8555   # 在 8545 旁启动第二条链，导出到 .anvil/8555/export/
+make stop PORT=8555        # 停止 8555 链并保留其产物
 ```
 
-**The address book is reproducible only from a fresh chain.** `make bootstrap` refuses to start if
-any chain is already running, and before the first transaction it asserts block 0 / deployer nonce 0
-/ no Multicall3 (`make fresh`). A used chain is never exported: `script/export.py` re-checks that the
-DeployLibraries broadcast starts at nonce 0 and that DeployLocal continues immediately after it.
-Never make the chain match a committed address book by setting a nonce — addresses always follow the
-deployment.
+**只有在全新链上才能复现地址簿。** 如果已有任何链正在运行，`make bootstrap` 会拒绝启动，并在首笔交易前断言区块为 0、部署者 nonce 为 0、且不存在 Multicall3（`make fresh`）。已使用过的链不会被导出：`script/export.py` 会再次检查 DeployLibraries 广播从 nonce 0 开始，且 DeployLocal 紧接其后。不要通过设置 nonce 让链上地址匹配已提交的地址簿，地址始终由部署顺序决定。
 
-Other ports: anvil treats host/port as the chain's identity, and this repo derives every RPC URL
-from them. Because runtime state is namespaced per port, a second chain can run next to the
-developer's 8545 without either `make stop` killing the other:
+其他端口：Anvil 将 host/port 视为链的身份，本仓库据此生成所有 RPC URL。运行状态按端口隔离，因此第二条链可以与开发者使用的 8545 并行运行，双方的 `make stop` 都不会误停另一条链：
 
 ```bash
-make bootstrap PORT=8555        # moves both the anvil process and every RPC URL
-make stop PORT=8555             # stops only the 8555 chain (pid file: .anvil/8555/anvil.pid)
-make bootstrap HOST=0.0.0.0     # binds all interfaces
+make bootstrap PORT=8555        # 同时更改 Anvil 进程端口和所有 RPC URL
+make stop PORT=8555             # 只停止 8555 链（PID 文件：.anvil/8555/anvil.pid）
+make bootstrap HOST=0.0.0.0     # 绑定所有网络接口
 ```
 
-Requirements: `forge` / `cast` / `anvil` **1.8.1+** (in `~/.foundry/bin`), `python3` (stdlib only),
-`bash`, `make`, `shasum`. No Node, no npm, no `just`.
+运行要求：`forge` / `cast` / `anvil` **1.8.1+**（位于 `~/.foundry/bin`）、`python3`（仅用标准库）、`bash`、`make`、`shasum`。不需要 Node、npm 或 `just`。
 
-Preconditions on the siblings: `dex/build/` must exist (see [§8](#8-external-inputs-and-what-this-repo-does-not-do)).
-The other ABI artifacts come from the deployment's own Foundry output.
+兄弟仓库的前置条件：`dex/build/` 必须存在（见[§8](#8-外部输入与本仓库的边界)）。其他 ABI 产物来自此次部署自身的 Foundry 输出。
 
 ---
 
-## 2. What `make bootstrap` does
+## 2. `make bootstrap` 的执行过程
 
-| # | Step | Command | What it produces |
+| # | 步骤 | 命令 | 产物 |
 |---|---|---|---|
-| 1 | preflight | `make preflight` | toolchain + sibling + artifact + Multicall3-tx checksum checks, `.siblings/` symlinks |
-| 2 | airdrop fixture | `make fixture` | selected port's snapshot (10 accounts, proofs, merkle root) |
-| 3 | build | `make build` | `forge build` over this project + the sibling sources (read-only) |
-| 4 | anvil | `make anvil` | chain 31337 on `ANVIL_PORT` (8545 by default), automine; runtime state in `.anvil/` (8545) or `.anvil/<port>/`; **bootstrap refuses to reuse any running chain** |
-| 5 | fresh guard | `make fresh` | deployer nonce 0 + no Multicall3 (bootstrap also requires block 0); fails loudly on a used chain |
-| 6 | Multicall3 | `make multicall3` | `0xcA11bde05977b3631167028862bE2a173976CA11` from the upstream pre-signed tx |
-| 7 | linked libraries | `make libraries` | libraries required by the selected Action source and their address book |
-| 8 | deploy | `make deploy` | WETH, UniswapV2, core (8 incl. `AirdropDistributor`), action (3), group-chat (11), periphery/tools (2, appended last) |
-| 9 | seed | `make seed` | advance to the genesis claim round, airdrop claims, 5 MemberNFTs, liquidity + governance stake, ETH top-ups |
-| 10 | export | `make export` | deployment JSON, ABIs and snapshot for the selected port, after rechecking the nonce sequence |
-| 11 | verify | `make verify` | live `cast` assertions plus runtime-bytecode Keccak-256 fingerprints in the selected port's `VERIFIED.md`, with a nonzero exit on failure |
-| 12 | interval mining | `anvil_setIntervalMining 1` | chain switches to `--block-time 1` for the frontend/phase clock |
+| 1 | 前置检查 | `make preflight` | 检查工具链、兄弟仓库、产物和 Multicall3 交易校验和，并建立 `.siblings/` 符号链接 |
+| 2 | 空投夹具 | `make fixture` | 所选端口的快照（10 个账户、证明和 Merkle Root） |
+| 3 | 构建 | `make build` | 使用本项目和只读兄弟仓库源码运行 `forge build` |
+| 4 | 启动 Anvil | `make anvil` | 在 `ANVIL_PORT` 上启动链 ID 31337（默认 8545）并开启自动挖矿；运行状态位于 `.anvil/`（8545）或 `.anvil/<port>/`；**bootstrap 拒绝复用任何正在运行的链** |
+| 5 | 全新链检查 | `make fresh` | 要求部署者 nonce 为 0 且没有 Multicall3（bootstrap 也要求区块为 0）；若链已使用则明确失败 |
+| 6 | Multicall3 | `make multicall3` | 使用上游预签名交易部署到固定地址 `0xcA11bde05977b3631167028862bE2a173976CA11` |
+| 7 | 链接库 | `make libraries` | 所选 Action 源码依赖的库及其地址簿 |
+| 8 | 部署 | `make deploy` | WETH、Uniswap V2、八步 Core 部署、五个 Action 合约、十二个 Group Chat 合约，最后部署 BatchTransfer 和 LOVE20Hub |
+| 9 | 写入初始数据 | `make seed` | 推进至创世空投开放轮次、执行空投铸造、创建 5 个成员身份 NFT、写入流动性质押和治理质押，并补充 ETH |
+| 10 | 导出 | `make export` | 重新检查 nonce 顺序后，为所选端口导出部署 JSON、ABI 和快照 |
+| 11 | 验证 | `make verify` | 执行链上 `cast` 断言，并将运行时字节码 Keccak-256 指纹写入本地忽略文件 `$EXPORT_DIR/VERIFIED.md`；失败时返回非零状态 |
+| 12 | 定时挖矿 | `anvil_setIntervalMining 1` | 将链切换到 `--block-time 1`，供前端和阶段时钟使用 |
 
-The bootstrap runs with anvil **automine** (one transaction == one block) and switches interval
-mining on only at the end. That makes the export byte-identical between two clean runs — addresses
-*and* block numbers — without changing how the finished chain behaves for the frontend.
+bootstrap 期间 Anvil 使用 **automine**（一笔交易对应一个区块），只在最后开启定时挖矿。这样两次全新部署会产生逐字节相同的导出文件，地址和区块高度都一致，同时不会改变完成后的链对前端的运行方式。
 
-Each step is independently runnable and idempotent where that is meaningful (`preflight`, `fixture`,
-`anvil`, `multicall3`, `libraries`, `export`, `verify`). `deploy` + `seed` are one-shot per
-deployment: run `make deploy && make seed` again and you get a *new* stack at new addresses (the old
-contracts are simply orphaned — fine on a throwaway chain, and the address book is rewritten).
+在适用的步骤中，各步骤均可单独运行且具有幂等性（`preflight`、`fixture`、`anvil`、`multicall3`、`libraries`、`export`、`verify`）。每次部署中的 `deploy` + `seed` 只能运行一次：再次运行 `make deploy && make seed` 会在新地址部署一套*全新的*合约（旧合约会留在链上成为孤立合约，在一次性测试链上没有影响，地址簿也会被重写）。
 
 ---
 
-## 3. Deployment order
+## 3. 部署顺序
 
 ```
-Multicall3                      canonical address, upstream signed tx
-WETH9Configurable               dex/script/WETH9Configurable.sol, source compiled by this repo
-UniswapV2Factory                dex/build artifact (not recompiled), feeToSetter = 0 (fee locked)
-UniswapV2Router02               dex/build artifact (not recompiled), (factory, WETH)
-Phase                           ← start of DeployCore._deployContracts()
-AirdropDistributor              deployed BY DeployCore, configured with the genesis token + root
-Launch                          creates LOVE20Token and its (empty) Uniswap pair
+Multicall3                      固定地址，使用上游签名交易
+WETH9Configurable               dex/script/WETH9Configurable.sol，源码由本仓库编译
+UniswapV2Factory                dex/build 产物（不重新编译），feeToSetter = 0（锁定手续费）
+UniswapV2Router02               dex/build 产物（不重新编译），（factory，WETH）
+Phase                           ← DeployCore._deployContracts() 从此处开始
+AirdropDistributor              由 DeployCore 部署，配置创世代币和 Merkle Root
+Launch                          创建 LOVE20Token 及其空的 Uniswap 交易对
 MemberNFT
 Stake
 Submit
@@ -128,9 +89,9 @@ Mint
 LpExecutor
 GroupManager
 GroupMemberRelation
-GroupActionExecutor             (mint, GroupManager, GroupMemberRelation); linked against GroupActionJoin,
+GroupActionExecutor             （mint、GroupManager、GroupMemberRelation）；链接 GroupActionJoin、
                                 GroupActionManager, GroupActionVerify, GroupActionRewards
-GroupServiceExecutor            linked against GroupServiceMemberRewards, GroupServicePartners
+GroupServiceExecutor            链接 GroupServiceMemberRewards、GroupServicePartners
 GroupAdmin
 GroupChat
 GroupChatBanList
@@ -141,90 +102,44 @@ GroupMemberScope
 GroupJoinScopeSource
 TokenMainManager
 TokenGovManager
-GroupActionMainManager         bound to GroupActionExecutor; main chat (TYPE_CODE "am")
-GroupActionGovManager          bound to GroupActionExecutor; governance chat (TYPE_CODE "ag")
-BatchTransfer                   ← start of DeployLocal's appended periphery/tools block
+GroupActionMainManager         绑定 GroupActionExecutor；链群主群（TYPE_CODE "am"）
+GroupActionGovManager          绑定 GroupActionExecutor；链群治理群（TYPE_CODE "ag"）
+BatchTransfer                   ← DeployLocal 追加的 periphery/tools 部署段开始
 LOVE20Hub(Stake)
 ```
 
-**`BatchTransfer` and `LOVE20Hub` are appended at the very end, on purpose.** Every address in this
-repo is a plain `CREATE(deployer, nonce)` result, so inserting a module anywhere earlier would shift
-the nonce of every contract deployed after it and silently change the committed address book
-(`MemberNFT`, `Stake`, `Vote`, `Mint`, the executors, the group-chat stack, …). The two sibling
-modules therefore come after the whole protocol stack and before `_writeAddresses`, which is what
-keeps every pre-existing address unchanged. `BatchTransfer` (tools) has no constructor arguments and
-no protocol dependency; `LOVE20Hub` (periphery) takes only `STAKE_ADDRESS` and derives
-router/factory/launch/memberNFT/wrapped-native plus the DEX fee profile from `Stake`. Nothing
-downstream consumes either address, so the tail is the only safe place for them.
+**`BatchTransfer` 和 `LOVE20Hub` 特意追加在部署顺序的末尾。** 本仓库的所有地址都是普通 `CREATE(deployer, nonce)` 的结果，因此在前面插入模块会递移之后所有合约的 nonce，并悄然改变已提交的地址簿（`MemberNFT`、`Stake`、`Vote`、`Mint`、各 Executor 和 Group Chat 合约等）。所以这两个兄弟仓库的模块放在整套协议之后、`_writeAddresses` 之前，以保持之前所有地址不变。`BatchTransfer`（tools）没有构造参数，也不依赖协议；`LOVE20Hub`（periphery）只接收 `STAKE_ADDRESS`，并从 `Stake` 派生 router、factory、launch、memberNFT、wrapped-native 和 DEX 费率配置。没有后续模块消费这两个地址，因此只能把它们放在末尾。
 
-**The AirdropDistributor is part of core, not of this repo.** `DeployCore._deployContracts` deploys
-it immediately after `Phase` and before `Launch`, because the `LOVE20Token` constructor mints the
-whole `LAUNCH_AMOUNT` to it and there is no setter. `DeployLocal` no longer deploys any airdrop
-contract and no longer passes a `distributor` address: `CoreConfig` carries only
-`genesisMerkleRoot` + `genesisClaimDelayRounds`, and `DeploymentAddresses.airdropDistributor` is
-read back from the core deploy body.
+`DeployCore._deployContracts` 在 `Phase` 和 `Launch` 之间部署 `AirdropDistributor`。`DeployLocal` 在 `CoreConfig` 中传入创世 Merkle Root、领取延迟和快照 URI，并从 Core 部署结果读取分发器地址。`LOVE20Token` 构造函数将全部 `LAUNCH_AMOUNT` 铸给该分发器。
 
-**Core ordering is the sibling repo's own.** `DeployLocal` inherits `DeployCore` from
-`core/script/deploy/DeployCore.s.sol` and calls its `_deployContracts`, so the CREATE nonce
-predictions in `DeployCore._predictAddresses()` (`AirdropDistributor = nonce+1`, `Launch = nonce+2`,
-`MemberNFT = nonce+3`, `Vote = nonce+6`, `Mint = nonce+7`) are literally the same code path,
-including the `require`s that fail loudly if a prediction does not match. `_predictor()` is
-overridden to read `DEPLOYER_ADDRESS` from the environment instead of `msg.sender`, which cannot
-drift from the broadcast account.
-
-**Historical note for the earlier Phase-only transition.** In that transition, the old vendored
-Airdrop occupied deployer nonce 7 and core's new order put `Phase` there, so `PHASE_ADDRESS` was the
-one pre-existing address that moved. Everything from `Launch` onwards, including the genesis token
-created by `Launch` at its nonce 1, kept its address. Airdrop moved from nonce 7 to 8 and Phase from
-8 to 7. This note describes that earlier migration, not the current executor-direct address set.
-For the current transition, read the generated address-book changes compared with its stated base.
+**Core 的顺序由其所属兄弟仓库决定。** `DeployLocal` 继承自 `core/script/deploy/DeployCore.s.sol` 中的 `DeployCore` 并调用其 `_deployContracts`，所以 `DeployCore._predictAddresses()` 中的 CREATE nonce 预测（`AirdropDistributor = nonce+1`、`Launch = nonce+2`、`MemberNFT = nonce+3`、`Vote = nonce+6`、`Mint = nonce+7`）与实际部署使用同一条代码路径，其中包含预测不匹配时明确失败的 `require`。`_predictor()` 被重写为从环境变量读取 `DEPLOYER_ADDRESS`，而不是读取 `msg.sender`，以确保它与广播账户一致。
 
 ---
 
-## 4. Address-book transition
+## 4. 地址簿
 
-The committed `export/` describes the executor-direct deployment and has a fixed address-key set
-covered by the Python regression tests. It includes every library declared by `linkReferences` in
-the final `GroupActionExecutor` and `GroupServiceExecutor` artifacts. Read that generated set from
-the final build instead of carrying an address count forward. The export no longer contains a shared
-action target or the two action-scoped managers, and it adds
-`GROUP_ACTION_CHAT_MANAGER_ADDRESS`.
+Python 回归测试会检查 `export/` 中的地址键。导出文件包含最终 `GroupActionExecutor` 和 `GroupServiceExecutor` 产物的 `linkReferences` 声明的所有库。两个按行动绑定的 Manager 使用独立地址 `GROUP_ACTION_MAIN_MANAGER_ADDRESS` 和 `GROUP_ACTION_GOV_MANAGER_ADDRESS`，分别对应 GroupAction 主群和治理群。
 
-Do not patch addresses in the export by hand. Run an isolated fresh deployment, then replace the
-export from the generated address book and verification report.
+不要手工修改导出文件中的地址。应在隔离的全新链上重新部署并生成地址簿。`make verify` 每次都把本次链上观测写入所选 `$EXPORT_DIR/VERIFIED.md`，该运行报告留在本地。
 
-`siblings.lock` pins the accepted Core, Action and Group Chat commits together with the unchanged
-Libs, DEX, Periphery and Tools commits. `PINNED=1` builds and deploys from those clean source
-snapshots.
+`siblings.lock` 固定已接受的 Core、Action 和 Group Chat 提交，以及未变更的 Libs、DEX、Periphery 和 Tools 提交。设置 `PINNED=1` 时，会从这些干净的源码快照构建并部署。
 
-**Addresses and block numbers are deterministic on a clean chain.** Bootstrap uses automine and
-`--slow` so every transaction gets exactly one block, numbered from 1. Two
-`make stop && make clean && make bootstrap` runs produce byte-identical
-`export/deployments/anvil31337_dev.json` (verify with `sha256sum`). The finished chain resumes
-1-second blocks; only *post-bootstrap* activity changes heights.
+**全新链上的地址和区块高度具有确定性。** Bootstrap 使用 automine 和 `--slow`，确保每笔交易恰好占用一个区块，区块编号从 1 开始。两次运行 `make stop && make clean && make bootstrap` 会产生逐字节相同的 `export/deployments/anvil31337_dev.json`（可用 `sha256sum` 验证）。部署完成后链恢复为每秒出一个区块，只有 *bootstrap 后*的活动会改变区块高度。
 
-The deployer starts at CREATE nonce 0. There is deliberately no "start nonce" parameter: a non-zero
-start is a bug, not a configuration choice (see `params/anvil31337_dev/accounts.params`).
-`UniswapV2Factory`/`Router02`/`Pair` creation bytecode is **not recompiled** here: the published dex
-artifacts are read and hash-checked against the constants in
-`dex/script/deploy/DeployUniswapV2.s.sol` (`PAIR_INIT_CODE_HASH`, `FACTORY_CREATION_HASH`,
-`ROUTER_CREATION_HASH`), because the Pair init-code hash is embedded in the Router.
-`WETH9Configurable` is compiled from `dex/script/WETH9Configurable.sol` and deployed by this repo.
+部署者从 CREATE nonce 0 开始。这里有意不提供“起始 nonce”参数：非零起点属于错误，不是可选配置（见 `params/anvil31337_dev/accounts.params`）。本仓库**不会重新编译** `UniswapV2Factory` / `Router02` / `Pair` 创建字节码，而是读取已发布的 dex 产物，并将其哈希与 `dex/script/deploy/DeployUniswapV2.s.sol` 中的常量（`PAIR_INIT_CODE_HASH`、`FACTORY_CREATION_HASH`、`ROUTER_CREATION_HASH`）核对，因为 Pair 的 init-code 哈希嵌入在 Router 中。`WETH9Configurable` 则由本仓库从 `dex/script/WETH9Configurable.sol` 编译并部署。
 
 ---
 
-## 5. The export
+## 5. 导出内容
 
-The default port writes `export/`. `make bootstrap PORT=8566` and `make export PORT=8566`
-write `.anvil/8566/export/`. Use that directory for frontend sync and verification against 8566.
-For example, run `ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm sync:anvil` in the frontend repo.
+默认端口将文件写入 `export/`。`make bootstrap PORT=8566` 和 `make export PORT=8566` 将文件写入 `.anvil/8566/export/`。针对 8566 同步前端并进行验证时，使用该目录。例如，在前端仓库运行 `ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm sync:anvil`。
 
 ```text
 export/
-├── deployments/anvil31337_dev.json    the frontend's address book
-├── abis/<Contract>.json               21 ABI arrays from this deployment's artifacts
-├── airdrop/anvil31337_dev.json        snapshot with proofs (copy of fixtures/airdrop/…)
-└── VERIFIED.md                        generated verification report with actual values
+├── deployments/anvil31337_dev.json    前端地址簿
+├── abis/<Contract>.json               从本次部署产物导出的 24 个 ABI 数组
+├── airdrop/anvil31337_dev.json        含证明的快照（fixtures/airdrop/… 的副本）
+└── VERIFIED.md                        本地生成的单次验证报告（Git 忽略）
 ```
 
 `export/deployments/anvil31337_dev.json`:
@@ -237,7 +152,7 @@ export/
   "deployer": "0xf39Fd…2266",
   "deployBlock": 37,
   "contracts": { "Launch": { "address": "0x…", "blockNumber": 24, "group": "core" }, … },
-  "addresses": { "LAUNCH_ADDRESS": "0x…", … },      // same keys as params files
+  "addresses": { "LAUNCH_ADDRESS": "0x…", … },      // 与 params 文件使用相同的键
   "libraries": { "GroupActionJoin": "0x…", … },
   "provenance": { "version": 1, "repos": { … }, "abiSha256": { … }, "dexArtifactSha256": { … } },
   "uniswapV2": { "factory": "0x…", "router02": "0x…", "weth": "0x…", "pair": "0x…", "feeTo": "0x0000000000000000000000000000000000000000", "pairInitCodeHash": "0x96e8…" },
@@ -246,491 +161,300 @@ export/
     "accountCount": "10", "claimDelayRounds": 1, "claimableFromRound": 2,
     "totalClaimedShare": 500000000000000000, "totalRemainingShare": 500000000000000000,
     "totalClaimedAmount": 500000000000000000000000000, "remainingAmount": 500000000000000000000000000,
-    "snapshotUri": "", "intendedSnapshotUri": "http://127.0.0.1:5180/airdrop/anvil31337_dev.json",
+    "snapshotUri": "https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json",
+    "intendedSnapshotUri": "https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json",
     "snapshotFile": "export/airdrop/anvil31337_dev.json"
   },
-  "params": { "tokenName": "TestLOVE20@TestWETH", "phaseOriginPhaseBlocks": 120, "phaseTargetSeconds": 12 }
+  "params": { "tokenName": "TestLOVE20@TestWETH", "phaseOriginPhaseBlocks": 120, "phaseTargetSeconds": 120 }
 }
 ```
 
-`snapshotFile` is the snapshot's path **in this repository**, relative to the repo root:
-`export/airdrop/<profile>.json` for the default port, or
-`.anvil/<port>/export/airdrop/<profile>.json` when the export directory is overridden (next
-subsection). It is not a path in the frontend repository; the frontend bundles its own copy of the
-snapshot.
+`snapshotFile` 是快照**在本仓库中的路径**，相对于仓库根目录：
+默认端口下为 `export/airdrop/<profile>.json`，覆盖导出目录时为
+`.anvil/<port>/export/airdrop/<profile>.json`（见下文）。它不是前端仓库中的路径，前端会将自己的快照副本打包。
 
-`deployer`, `params.*` and `uniswapV2.feeTo` are data, not an echo of the shell that happened to run
-`make export`: `export.py` takes the deployer from the deploy broadcast receipts (and asserts it
-agrees with `DEPLOYER_ADDRESS` when that is set), uses the public profile values recorded by
-`make deploy`, and calls `feeTo()` (and `feeToSetter()`) on the factory over the
-live node. A non-zero `feeTo` is exported as-is with a warning; the deployment's
-`feeToSetter = address(0)` lock is what makes it zero on this profile, and `make verify` asserts both
-the chain value and the exported value. Missing inputs fail the export instead of writing
-`""`/`0` placeholders. `rpcUrl` stays the profile's canonical endpoint from `network.params`
-(`http://127.0.0.1:8545`, what a fresh `make bootstrap` serves) even when a one-off `PORT=`
-override starts the chain elsewhere.
+`deployer`、`params.*` 和 `uniswapV2.feeTo` 都是实际数据，不是运行 `make export` 时 shell 环境的回显：`export.py` 从部署广播回执中读取部署者（如果设置了 `DEPLOYER_ADDRESS`，还会断言两者一致），使用 `make deploy` 记录的公开配置，并通过运行中的节点调用工厂的 `feeTo()` 和 `feeToSetter()`。若 `feeTo` 非零，导出会保留该值并发出警告；此配置中的 `feeToSetter = address(0)` 锁定使其保持为零，`make verify` 会同时断言链上值和导出值。缺少输入时导出会失败，不会写入 `""` / `0` 占位值。即使通过一次性的 `PORT=` 覆盖在其他端口启动了链，`rpcUrl` 仍使用 `network.params` 中该配置文件的规范端点（`http://127.0.0.1:8545`，即全新 `make bootstrap` 使用的地址）。
 
-ABIs exported: `MemberNFT`, `LOVE20Token`, `Launch`, `Stake`, `Submit`, `Vote`, `Mint`, `Phase`,
-`AirdropDistributor`, `LpExecutor`, `GroupManager`, `GroupMemberRelation`,
-`GroupActionExecutor`, `GroupServiceExecutor`, `GroupChat`, `UniswapV2Router02`,
-`UniswapV2Factory`, `UniswapV2Pair`, `Multicall3`, plus `WETH9` (the UI needs
-`deposit()`/`withdraw()`), `GroupActionMainManager`, `GroupActionGovManager`, `BatchTransfer` (tools)
-and `LOVE20Hub`
-(periphery).
+导出的 ABI 包含：`MemberNFT`、`LOVE20Token`、`Launch`、`Stake`、`Submit`、`Vote`、`Mint`、`Phase`、
+`AirdropDistributor`、`LpExecutor`、`GroupManager`、`GroupMemberRelation`、
+`GroupActionExecutor`、`GroupServiceExecutor`、`GroupChat`、`UniswapV2Router02`、
+`UniswapV2Factory`、`UniswapV2Pair`、`Multicall3`，以及 `WETH9`（界面需要
+`deposit()` / `withdraw()`）、`GroupActionMainManager`、`GroupActionGovManager`、`BatchTransfer`（tools）和 `LOVE20Hub`（periphery）。
 
-`make deploy` saves the ABI arrays, public profile metadata, and the SHA-256 of the airdrop fixture
-that Forge read. `make seed` uses the same fixture and records its account and member counts after
-broadcast succeeds. `make export` verifies the broadcast and fixture hashes and uses the recorded
-parameters, including `coreParams` and the seed counts. The deployment JSON carries the SHA-256 of
-each ABI and of the three published DEX artifacts. Source records cover Anvil and the seven selected
-sibling checkouts. A clean source has `kind: "commit"` and a commit SHA. A working tree has
-`kind: "working-tree"`, its base commit and a fingerprint of the changes. The Anvil fingerprint
-excludes generated exports.
+`make deploy` 保存 ABI 数组、公开配置元数据，以及 Forge 读取的空投夹具 SHA-256。广播成功后，`make seed` 使用同一夹具，并记录账户数和成员数。`make export` 会验证广播和夹具哈希，并使用已记录的参数，包括 `coreParams` 和初始数据写入时的账户数。部署 JSON 记录每个 ABI 和三个已发布 DEX 产物的 SHA-256。源码记录涵盖 Anvil 和七个被选用的兄弟仓库检出。干净源码记录为 `kind: "commit"` 和提交 SHA。工作树源码记录为 `kind: "working-tree"`、基准提交和变更指纹。Anvil 指纹不包含生成的导出内容。
 
-Run `make bootstrap` on a fresh chain to regenerate an export that predates these records.
-Use committed sources for an export ready to commit. The frontend can check a draft export with
-`pnpm abis:check --allow-working-tree`.
+对于缺少这些记录的旧导出，在全新链上运行 `make bootstrap` 重新生成。准备提交的导出应使用已提交的源码。前端可使用以下命令检查草稿导出：
+`pnpm abis:check --allow-working-tree`。
 
-### Publishing a non-default-port verification as the default export
+### 将非默认端口的部署产物写入默认导出目录
 
-The committed `export/` can be produced on a non-default port. Read the port used by the committed
-run and its current reproduction mode from `export/VERIFIED.md`; read the historical deployed-source
-records from the deployment JSON:
+已提交到 `export/` 的部署产物可以来自非默认端口。链上观测报告保留在本地文件 `$EXPORT_DIR/VERIFIED.md`，历史部署源码记录见部署 JSON：
 
 ```bash
-rg '^\| rpc \||make (bootstrap|verify)( PINNED=1)? PORT=' export/VERIFIED.md
 jq '.provenance.repos' export/deployments/anvil31337_dev.json
 ```
 
-A plain `make bootstrap PORT=<port>` writes `.anvil/<port>/export/`. To publish that run as the
-repository's default export, point `EXPORT_DIR` at `export/`. The override is honoured by every
-subcommand and inherited by `script/verify.sh`, so both the artifacts and the report land in the
-default export. The commands below use **9010 only as an example non-default port**:
+直接运行 `make bootstrap PORT=<port>` 会将部署产物和本地报告写入 `.anvil/<port>/export/`。若要将该次部署产物写入本仓库的默认导出目录，将 `EXPORT_DIR` 指向 `export/`。所有子命令都会遵循这个覆盖值，`script/verify.sh` 也会继承该值，运行报告写在 `$EXPORT_DIR/VERIFIED.md`，不随部署产物提交。以下命令仅以 **9010 作为非默认端口示例**：
 
 ```bash
-# from anvil/: fresh chain on the example port, artifacts published straight into export/
+# 在 anvil/ 中运行：在示例端口启动全新链，并直接将产物发布到 export/
 EXPORT_DIR="$PWD/export" make bootstrap PORT=9010
-# re-run only the checks against that still-running chain (rewrites export/VERIFIED.md)
+# 对仍在运行的该链重新执行检查（在 export/VERIFIED.md 写入本次运行报告）
 EXPORT_DIR="$PWD/export" make verify PORT=9010
 ```
 
-Choose a free port. `make bootstrap` refuses to reuse a running chain, so this route leaves the
-developer's 8545 chain untouched. With the same sources and configuration, fresh-chain bootstraps
-generate the same contract output, addresses and block numbers. The verification report records the
-selected port and timestamp. The deployment JSON keeps the profile's canonical `rpcUrl`
-(`http://127.0.0.1:8545`). `snapshotFile` is relative to the Anvil repository root and points to the
-snapshot inside the export directory selected by `EXPORT_DIR`.
+请选择一个空闲端口。`make bootstrap` 拒绝复用运行中的链，因此这条路径不会影响开发者的 8545 链。使用相同源码和配置时，全新链上的 bootstrap 会生成相同的合约产物、地址和区块高度。本地验证报告会记录所选端口和时间戳，每次检查都会覆盖所选目录中的旧报告。部署 JSON 保留该配置的规范 `rpcUrl`（`http://127.0.0.1:8545`）。`snapshotFile` 相对于 Anvil 仓库根目录，指向 `EXPORT_DIR` 所选导出目录中的快照。
 
-Generate an export intended to commit from clean, committed source trees. A clean source is recorded
-as `kind: "commit"` with its commit SHA; a dirty checkout is recorded as `kind: "working-tree"` with
-its base commit and fingerprint. Commit the source first, then create and commit the regenerated
-export separately. Anvil excludes `export/` from its source fingerprint, so the provenance commit
-can correctly predate the export commit. The recorded provenance follows the commits and working
-trees actually used; see "Pinned siblings" for why it can differ from the current HEAD.
+准备提交的导出应从干净且已提交的源码树生成。干净源码记录为 `kind: "commit"` 和提交 SHA；未提交的检出记录为 `kind: "working-tree"`、基准提交和变更指纹。先提交源码，再单独生成并提交更新后的导出。Anvil 计算源码指纹时会排除 `export/`，所以来源提交早于导出提交是合理的。记录的来源反映实际使用的提交和工作树；为何它可能不同于当前 HEAD，见[固定兄弟仓库](#pinned-siblings-opt-in-make-bootstrap-pinned1)一节。
 
 ---
 
-## 6. Seeded state
+## 6. 初始链上状态
 
-`script/SeedFlow.s.sol` runs as the **real end users** — every seeded account signs its own
-transactions. No `deal`, no `anvil_setStorageAt`, no state forgery anywhere in the seed path.
+`script/SeedFlow.s.sol` 会以**真实最终用户**身份运行，每个初始账户都用自己的密钥签署交易。初始数据写入过程中不使用 `deal`、`anvil_setStorageAt` 或任何伪造状态的操作。
 
-| What | How | Result on the verified run |
+| 项目 | 方式 | 验证运行结果 |
 |---|---|---|
-| ETH | account #0 tops every seeded account up to `SEED_ETH_PER_ACCOUNT` (100 ETH); the liquidity member's target is `SEED_ETH_PER_ACCOUNT + SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT` (100 ETH, which it wraps and stakes) `+ SEED_GAS_ALLOWANCE` (0.2 ETH for the gas it signs), i.e. 200.2 ETH — `SEED_ETH_PER_ACCOUNT` is the balance the seed must leave behind, not the amount it hands out | 5 accounts ≥ 100 ETH (anvil already funds them, so usually a no-op) |
-| Claim round | `script/local.sh` mines up to `claimableFromRound` (= max(phase at deploy,1) + `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` = **2**) before seeding; `SeedFlow` re-asserts it | bootstrap ends in **phase 2** (block 121), not phase 1 |
-| Airdrop claim | each of the first `SEED_MEMBER_COUNT` (5) accounts calls `AirdropDistributor.claim(token, share, proof)` with its own key (`msg.sender` is the claimer) | 5 × 1e26 tokens claimed; accounts 5–9 left unclaimed for the **claim UI** |
-| MemberNFT | each of the 5 claims, then `approve` + `mint("Testdev-member-<i>")` (the name is stored verbatim) | 5 identities, ids 1–5, 9e20 burned per mint |
-| Liquidity + governance | account #0 wraps 100 ETH → `WETH.deposit`, approves `Stake`, calls `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1, deadline)` | pair reserves **200 000 token / 100 WETH** (price 2000 token/ETH), 4.472135954999579391818e21 LP minted to `Stake` |
+| 项目 | 方式 | 验证运行结果 |
+|---|---|---|
+| ETH | 账户 #0 为每个初始账户补足至 `SEED_ETH_PER_ACCOUNT`（100 ETH）；流动性成员的目标余额为 `SEED_ETH_PER_ACCOUNT + SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT`（100 ETH，用于包装后质押）`+ SEED_GAS_ALLOWANCE`（签署交易所需的 0.2 ETH），即 200.2 ETH。`SEED_ETH_PER_ACCOUNT` 指初始数据写入后必须保留的余额，而非转出的金额 | 5 个账户余额均 ≥ 100 ETH（Anvil 已为其注入 ETH，因此通常无需补充） |
+| 领取轮次 | `script/local.sh` 在写入初始数据前挖到 `claimableFromRound`（= max(部署时阶段,1) + `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` = **2**）；`SeedFlow` 会再次断言轮次 | bootstrap 结束于**第 2 阶段**（区块 121），而非第 1 阶段 |
+| 空投铸造 | 前 `SEED_MEMBER_COUNT`（5）个账户各自使用自己的密钥调用 `AirdropDistributor.claim(token, share, proof)`（`msg.sender` 即领取账户） | 铸造 5 × 1e26 枚代币；账户 5–9 保留未铸状态，供**空投界面**测试 |
+| MemberNFT | 上述 5 个账户各自完成空投铸造后，调用 `approve` + `mint("Testdev-member-<i>")`（名称按原样保存） | 创建 5 个身份，编号 1–5；每次铸造销毁 9e20 枚代币 |
+| 流动性和治理 | 账户 #0 包装 100 ETH → `WETH.deposit`，授权 `Stake` 后调用 `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1, deadline)` | 交易对储备为 **200 000 枚代币 / 100 WETH**（价格为 2000 枚代币/ETH），`Stake` 获得 4.472135954999579391818e21 枚 LP |
 
-`Launch._ensurePair()` creates the pair with zero reserves. The first call to `Stake.stakeLiquidity`
-funds the pair and gives member ID 1 (Anvil account #0) governance power equal to the liquidity-stake
-shares times the promised waiting phases. The seed uses one phase, so the member's governance power
-equals their staked shares and can be used immediately for submitting proposals and casting votes.
+`Launch._ensurePair()` 会创建储备为零的交易对。首次调用 `Stake.stakeLiquidity` 为交易对注入资产，并使成员编号 1（Anvil 账户 #0）获得等于流动性质押份额乘以承诺等待阶段数的治理权。初始设置使用一个阶段，所以该成员的治理权等于其质押份额，可立即用于推举提案和投票。
 
-The airdrop fixture covers **10 accounts** (anvil indices 0–9), **1e17 share each**, total 1e18, so
-the airdrop page has both claimed (0–4) and claimable (5–9) state to exercise. Claims are paid from
-the distributor's `LAUNCH_AMOUNT` balance at `balanceOf(distributor) * share / remainingShare`; with
-equal shares each payout is exactly `1e26` and the distributor keeps `5e26` after the seed.
+空投夹具包含 **10 个账户**（Anvil 索引 0–9），每个账户有 **1e17 份额**，合计 1e18，因此空投页面同时具备已铸造（0–4）和可铸造（5–9）状态供测试。铸造数量从分发器持有的 `LAUNCH_AMOUNT` 余额中计算，公式为 `balanceOf(distributor) * share / remainingShare`。份额相同时，每次铸造恰为 `1e26`，初始数据写入后分发器剩余 `5e26`。
 
-**Snapshot URI — fixed at deployment.** `core.params` supplies
-`GENESIS_AIRDROP_SNAPSHOT_URI`, pointing to
-`https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json`. `DeployLocal` passes it to the
-distributor's constructor; seed and verify compare the on-chain value with the configuration.
-The genesis token still has `launcherMemberId = 0`, so subsequent URI updates remain forbidden.
-The frontend bundles the snapshot and only needs the URI when its local file is unavailable or
-has a different root. Existing exports, including the example above, may still show an empty URI
-until a fresh deployment and export; changing the configuration cannot alter an old contract.
+**快照 URI 在部署时固定。** `core.params` 提供 `GENESIS_AIRDROP_SNAPSHOT_URI`，指向
+`https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json`。`DeployLocal` 将该值传入分发器构造函数；seed 和 verify 会核对链上值与配置是否一致。创世代币的 `launcherMemberId` 仍为 `0`，因此后续仍禁止更新 URI。前端会将快照打包，并在本地文件不可用或 Merkle Root 不匹配时使用 URI。所选链的导出记录部署时配置的 URI。
 
 ---
 
-## 7. Linked libraries
+## 7. 链接库
 
-`make libraries` compiles the selected Action source without library addresses and reads the
-link references from the two executor artifacts. That generated set defines the linked libraries in
-the export. `DeployLibraries.s.sol` creates each required library and writes its address to
-`libraries.json` in the selected port's export.
+`make libraries` 在未设置库地址的情况下编译所选 Action 源码，并从两个 Executor 产物读取链接引用。由此生成的库集合用于确定导出文件中的链接库。`DeployLibraries.s.sol` 会创建各个所需库，并将其地址写入所选端口导出目录中的 `libraries.json`。
 
-`make deploy` checks the library names required by the selected source and the chain ID, then
-passes their addresses through `FOUNDRY_LIBRARIES` when compiling `DeployLocal.s.sol`.
-The unlinked build also runs before a standalone `make deploy` because a previous deployment
-may have written linked artifacts to the port's Foundry output. `make export` includes the deployed libraries in
-the address book. `make verify` reads every exported contract and library's runtime bytecode once,
-records its size and Keccak-256 fingerprint in `VERIFIED.md`, and fails on empty, non-canonical code
-or an invalid digest. The fingerprint identifies live deployed bytes. It is not automatically
-compared with a local build artifact.
+`make deploy` 会检查所选源码和链 ID 所需的库名称，并在编译 `DeployLocal.s.sol` 时通过 `FOUNDRY_LIBRARIES` 传入这些库地址。独立运行 `make deploy` 前也会执行未链接构建，因为此前的部署可能已经把链接后的产物写入该端口的 Foundry 输出。`make export` 会将已部署的库加入地址簿。`make verify` 会读取每个导出合约和库的运行时字节码，并将其大小和 Keccak-256 指纹记录在所选 `$EXPORT_DIR/VERIFIED.md` 中。若代码为空、格式非规范或摘要无效，验证会失败。该指纹用于标识链上实际部署的字节，不会自动与本地构建产物比较。
 
-The deploy-script suite (`test/deploy_scripts_test.py`) pins the same set from the executors'
-`linkReferences` in `out/`, so it only works against **unlinked** artifacts. A deployment overwrites
-`out/` with linked ones, whose `linkReferences` is empty, and the suite then reports that none of the
-six libraries is linked — the reason `make test` always rebuilds unlinked first:
+部署脚本测试套件（`test/deploy_scripts_test.py`）会从 `out/` 中 Executor 产物的 `linkReferences` 固定同一组库，因此只适用于**未链接**的产物。部署会用已链接产物覆盖 `out/`，其中的 `linkReferences` 为空，此时测试套件会误报六个库都未链接。这就是 `make test` 总是先重新生成未链接产物的原因：
 
 ```bash
-make test   # forge build --force --deny warnings (no libraries), then python3 test/deploy_scripts_test.py
+make test   # forge build --force --deny warnings（不链接库），然后运行 python3 test/deploy_scripts_test.py
 ```
 
 ---
 
-## 8. External inputs, and what this repo does not do
+## 8. 外部输入与本仓库的边界
 
-Read-only inputs, remapped in [`remappings.txt`](remappings.txt):
+只读输入及其在 [`remappings.txt`](remappings.txt) 中的 remapping：
 
 ```text
 @core/        -> .siblings/core/src/                      @libs/        -> .siblings/libs/src/
 @action/      -> .siblings/action/src/                    @forge-std/   -> .siblings/core/lib/forge-std/src/
 @group-chat/  -> .siblings/group-chat/src/                @openzeppelin/contracts/ -> .siblings/core/lib/openzeppelin-contracts/contracts/
-core/ action/ group-chat/ libs/ dex/  (non-@ prefixes, for sibling scripts/artifacts)
-periphery/ tools/                     (non-@ prefixes: LOVE20Hub and BatchTransfer sources)
+core/ action/ group-chat/ libs/ dex/  （无 @ 前缀，用于兄弟仓库脚本/产物）
+periphery/ tools/                     （无 @ 前缀：LOVE20Hub 与 BatchTransfer 源码）
 ```
 
-`.siblings/<repo>` are committed **relative symlinks** (`../../<repo>`). They are not cosmetic: with
-`../core/...`-style remappings, foundry compiled the same sibling file under two source-unit names
-(`../action/src/X.sol` and `/abs/path/action/src/X.sol`), which duplicated 45 artifacts, made
-`vm.getCode("X.sol:X")` ambiguous and would have left the link references unfilled. Going through a
-path inside the project root produces exactly one source-unit name per file
-(`.siblings/action/src/X.sol`). `make preflight` recreates the symlinks if a checkout lost them.
+`.siblings/<repo>` 是已提交的**相对符号链接**（`../../<repo>`），并非装饰用途。使用 `../core/...` 风格的 remapping 时，Foundry 曾将同一个兄弟仓库文件按两个源单元名称编译（`../action/src/X.sol` 和 `/abs/path/action/src/X.sol`），导致重复生成 45 个产物、`vm.getCode("X.sol:X")` 出现歧义，并使链接引用无法填入。通过项目根目录中的路径引用，每个文件就只有一个源单元名称（`.siblings/action/src/X.sol`）。如果检出后符号链接丢失，`make preflight` 会重新创建。
 
-Deliberately **not** done:
+本仓库**不会**执行以下操作：
 
-* No `make -C ../dex build`, no `forge build` inside any sibling — those write there. `dex/build` is
-  a precondition; if it is missing, preflight prints the command to run yourself.
-* No `dex/script/deploy/one_click_deploy.sh` (it rewrites `dex/script/network/...`).
-* No copies of sibling sources — the old vendored `Airdrop` was deleted; the airdrop now comes from
-  core (see §9).
-* No keystore, no `.account` file: the deploy key is derived from the anvil mnemonic in
-  `params/anvil31337_dev/accounts.params`.
+* 不运行 `make -C ../dex build`，也不在任何兄弟仓库内运行 `forge build`，因为这些操作会写入其目录。`dex/build` 是前置条件；若缺失，preflight 会提示你自行运行所需命令。
+* 不运行 `dex/script/deploy/one_click_deploy.sh`（它会重写 `dex/script/network/...`）。
+* 兄弟仓库 Solidity 源码通过上面的 remapping 读取。`AirdropDistributor` 由 Core 提供。
+* 不使用 keystore 或 `.account` 文件。部署密钥由 `params/anvil31337_dev/accounts.params` 中的 Anvil 助记词派生。
 
-### Pinned siblings (opt-in: `make bootstrap PINNED=1`)
+<a id="pinned-siblings-opt-in-make-bootstrap-pinned1"></a>
 
-The default build compiles the **live** sibling checkouts, so a sibling that is mid-change breaks
-everything: on 2026-11-14 core's `IStake.stakeLiquidity` gained a `deadline` parameter while the
-anvil scripts (and the live `periphery` checkout) still called the five-argument form, so every
-port's `make bootstrap` stopped compiling until core was consistent again. Pinned siblings remove
-that coupling without changing the default: compile a **read-only `git worktree` snapshot** of seven
-sibling commits instead of the live trees.
+### 固定兄弟仓库（可选：`make bootstrap PINNED=1`）
+
+默认构建使用当前检出的兄弟仓库。使用固定模式时，则从 `siblings.lock` 中七个提交对应的只读 Git worktree 构建。[部署历史](https://github.com/LOVE20BSC/matt-gov/blob/main/.scratch/interface-diff/anvil-phase-only-addresses.md)
 
 ```bash
-make pin                                     # create .siblings-pinned/<repo> at the commits in siblings.lock
-make pin-status                              # lock vs pinned vs live HEAD, per repo (+ whether PINNED=1 is ready)
-make bootstrap PINNED=1 PORT=8580            # build/deploy from the pinned worktrees; 8545 is never touched
-make unpin                                   # git worktree remove + drop .siblings-pinned/
-make pin-lock                                # bump: rewrite siblings.lock from the live HEADs
+make pin                                     # 按 siblings.lock 中的提交创建 .siblings-pinned/<repo>
+make pin-status                              # 逐仓比较 lock、固定检出和当前 HEAD（并显示 PINNED=1 是否就绪）
+make bootstrap PINNED=1 PORT=8580            # 从固定 worktree 构建/部署；不会触及 8545
+make unpin                                   # 移除 git worktree 并删除 .siblings-pinned/
+make pin-lock                                # 更新：根据当前 HEAD 重写 siblings.lock
 ```
 
-`siblings.lock` records seven `url`/`sha` pairs for the pinned mode. Each deployment records its
-actual selected sources under `provenance.repos` in its exported `deployments/anvil31337_dev.json`.
+`siblings.lock` 为固定模式记录七组 `url`/`sha`。每次部署都会在其导出的 `deployments/anvil31337_dev.json` 中通过 `provenance.repos` 记录实际使用的源码。
 
-Two consequences are expected in a committed export and are easy to misread as drift:
+已提交的部署 JSON 中可能出现以下两种情况，容易被误判为版本漂移：
 
-* **A pinned source can lag the live HEAD of a sibling, so an exported ABI can differ from a HEAD
-  build.** ABI arrays are captured from the source selected for that deployment. A getter's **input
-  names** are part of the ABI JSON but not of the selector or the calldata encoding, so a
-  name-only difference can be expected when the selected source and live HEAD differ. A whole-file
-  ABI diff against a live HEAD build is not by itself a drift bug; compare selectors and encoding,
-  or bump the pin, re-export from clean commits and commit the result.
-* **Anvil's provenance identifies the source commit, which can predate the export commit.**
-  `script/export.py` hashes Anvil's sources with `export/` excluded. With a clean source tree, the
-  deployment records `provenance.repos.anvil` as `kind: "commit"` and that source SHA. The regenerated
-  export can then be committed in a later commit without changing the recorded source. Re-running
-  `make bootstrap` from a different source commit records that commit instead. Inspect
-  `provenance.repos` in the deployment JSON rather than assuming it equals the current HEAD. To
-  reproduce the committed source, check out the commit named there first.
+* **固定源码可能落后于兄弟仓库当前 HEAD，因此导出的 ABI 可能与根据 HEAD 构建的 ABI 不同。** ABI 数组取自该次部署选择的源码。Getter 的**输入名称**会写入 ABI JSON，但不参与 selector 或 calldata 编码，因此选定源码与当前 HEAD 不同时，名称不同属于预期情况。仅凭整份 ABI 文件与当前 HEAD 构建结果有差异，不能判定为版本漂移问题；应比较 selector 和编码，或更新固定提交，从干净提交重新导出并提交结果。
+* **Anvil 的来源记录可能早于导出提交。** `script/export.py` 计算 Anvil 源码哈希时会排除 `export/`。源码树干净时，部署记录将 `provenance.repos.anvil` 标为 `kind: "commit"`，并记录源码 SHA。因此可以在之后单独提交重新生成的导出，而不改变其中记录的源码来源。若从另一个源码提交重新运行 `make bootstrap`，记录也会随之更新。应在部署 JSON 中检查 `provenance.repos`，不要假定它与当前 HEAD 相同。若要复现已提交源码，先检出其中记录的提交。
 
-What differs in PINNED=1 (all of it inside `script/local.sh`; `PINNED=0` is the default path and
-keeps the old behaviour):
+`PINNED=1` 与默认模式的差异如下（全部由 `script/local.sh` 处理；默认 `PINNED=0` 保持原有行为）：
 
-* **Remappings.** `FOUNDRY_REMAPPINGS` is set to every line of `remappings.txt` rewritten
-  `.siblings/` -> `.siblings-pinned/`. Forge gives config/env remappings precedence over
-  `remappings.txt` and de-duplicates by context, so the live entries become dead and no live sibling
-  file is read. (The value is newline-separated: forge 1.8.1 parses one remapping per line, while a
-  comma-joined value is parsed as a single bogus remapping.)
-* **dex creation bytecode.** `build/` is gitignored in `../dex`, so the pinned worktree has none.
-  `make pin` hard-link copies `../dex/build` next to the pinned dex worktree and the deploy script
-  reads it through `DEX_ARTIFACT_ROOT` (the three creation-code hashes are still asserted, so a
-  snapshot that does not match the pinned dex commit fails loudly).
-* **ABI export.** Both modes capture this project's build output. Pinned mode records the pinned
-  checkouts and hashes the DEX artifacts selected for that deployment.
-* **preflight** verifies all seven worktrees exist at the lock's commits and that the pinned dex
-  snapshot is complete. It never creates anything: a missing/stale pin fails with the exact command
-  (`make pin`, or `make unpin && make pin`).
+* **Remapping。** `FOUNDRY_REMAPPINGS` 会从 `remappings.txt` 的每一行生成，并将 `.siblings/` 改为 `.siblings-pinned/`。Forge 的配置和环境 remapping 优先级高于 `remappings.txt`，并按上下文去重，因此实时仓库的条目会失效，不会读取实时兄弟仓库文件。（变量值以换行分隔：Forge 1.8.1 每行解析一条 remapping；若用逗号连接，则会被解析为一条无效 remapping。）
+* **dex 创建字节码。** `../dex` 将 `build/` 加入 gitignore，所以固定 worktree 中起初没有该目录。`make pin` 会将 `../dex/build` 以硬链接方式复制到固定的 dex worktree 旁，部署脚本通过 `DEX_ARTIFACT_ROOT` 读取它（仍会断言三个创建码哈希，因此若快照与固定 dex 提交不匹配，会明确失败）。
+* **ABI 导出。** 两种模式都会从本项目的构建输出生成 ABI。固定模式还会记录固定检出，并计算该次部署选用的 DEX 产物哈希。
+* **preflight** 会检查七个 worktree 是否都处于 lock 指定的提交，以及固定 dex 快照是否完整。它不会创建任何内容。若固定检出缺失或过期，会给出确切修复命令（`make pin` 或 `make unpin && make pin`）。
 
-Where the worktrees live and why `unpin` is not `rm -rf`:
+worktree 的存放位置，以及 `unpin` 不使用 `rm -rf` 的原因：
 
-* The checkouts are `anvil/.siblings-pinned/<repo>` (gitignored), but each one is registered in the
-  **sibling's own** `.git/worktrees/<repo>` by `git worktree add --detach`. Deleting the directory
-  would leave that registration behind, so `make unpin` uses `git worktree remove --force` (plus
-  `git worktree prune`). Registering a worktree does not modify the sibling's working tree or its
-  `git status`; `make unpin` prints the sibling statuses to prove it.
-* `make pin` creates local, detached clones of `lib/` submodules when the pinned and live gitlinks
-  agree and the live submodule is at that commit. This gives Git valid metadata for checking which
-  sources were deployed. If a submodule used by a remapping has a different commit, `make pin`
-  stops. Currently those dependencies are `core/lib/forge-std` and `core/lib/openzeppelin-contracts`.
-  Run `make pin` to refresh older pins that copied the live submodules' relative Git pointers.
+* 固定检出位于 `anvil/.siblings-pinned/<repo>`（由 gitignore 排除），但每个检出都通过 `git worktree add --detach` 注册在**兄弟仓库自己的** `.git/worktrees/<repo>` 中。直接删除目录会留下 Git 注册记录，所以 `make unpin` 使用 `git worktree remove --force`（并执行 `git worktree prune`）。注册 worktree 不会修改兄弟仓库的工作树或其 `git status`；`make unpin` 会打印兄弟仓库状态作为证明。
+* 当固定版本和实时 gitlink 一致，且实时子模块处于该提交时，`make pin` 会在本地为 `lib/` 子模块创建分离检出。这让 Git 可以检查实际部署的源码来源。如果 remapping 使用的子模块提交不同，`make pin` 会停止。目前这些依赖是 `core/lib/forge-std` 和 `core/lib/openzeppelin-contracts`。运行 `make pin` 可以刷新较早复制的实时子模块相对 Git 指针。
 
-Bump procedure (`siblings.lock` is the only thing that moves):
+更新固定版本的流程（只修改 `siblings.lock`）：
 
 ```bash
-# 1. prove the live tree actually works, from scratch
+# 1. 从头验证当前源码树确实可以正常运行
 make stop && make clean && make bootstrap
-# 2. record its commits (refuses while any sibling working tree is dirty: a lock stores commits, the
-#    build compiles the working tree)
+# 2. 记录各仓提交（任何兄弟仓工作树有未提交修改时都会拒绝，因为 lock 记录提交，而构建使用工作树）
 make pin-lock
-# 3. materialise the new pin and prove it reproduces the same chain
+# 3. 创建新的固定检出，并验证它能复现相同链
 make unpin && make pin
 make bootstrap PINNED=1 PORT=8580
-# 4. compare deployed addresses and blocks
+# 4. 比较已部署地址和区块高度
 diff <(jq '.addresses, .contracts' export/deployments/anvil31337_dev.json) \
      <(jq '.addresses, .contracts' .anvil/8580/export/deployments/anvil31337_dev.json)
 make stop PORT=8580
 ```
 
-Leftover risks: `make pin` never fetches (it only uses commits already present in the local
-checkouts, and says so when the pinned sha is missing); the pinned tree is a snapshot, so a sibling
-`lib/` submodule that is updated later does not update the pin — that is what `make pin-lock` is for;
-and `make clean` deliberately leaves `.siblings-pinned/` alone (it is a checkout, not build output).
+其余边界：`make pin` 不会 fetch，只使用本地检出中已有的提交，并会在找不到固定 SHA 时明确提示；固定源码树是快照，兄弟仓库之后更新的 `lib/` 子模块不会自动同步到固定检出，这正是需要运行 `make pin-lock` 的原因；`make clean` 会有意保留 `.siblings-pinned/`，因为它是源码检出而非构建产物。
 
 ---
 
-## 9. Airdrop (core `AirdropDistributor`)
+## 9. 空投（Core `AirdropDistributor`）
 
-The airdrop is now protocol code: `core/src/distributor/AirdropDistributor.sol` at `core@141c931`.
-`DeployCore` deploys it itself (it is not passed in as a `distributor` address any more) and
-`DeployLocal` reads `airdropDistributor` back from the core deploy body. There is **no vendored
-airdrop** in this repo: `src/vendor/Airdrop.sol` / `IAirdrop.sol` were deleted, along with the
-constructor provenance parameters they needed.
+本地部署使用 Core 的 `AirdropDistributor` 和生成的本地快照。
 
-* Genesis configuration comes from `params/anvil31337_dev/core.params`:
-  `GENESIS_AIRDROP_MERKLE_ROOT` and `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS`. The root must match the
-  snapshot fixture (and therefore the frontend's `public/airdrop` copy); `DeployLocal` refuses to
-  broadcast if the params file and the fixture disagree.
-* `claimableFromRound = max(phase at deployment, 1) + claimDelayRounds`. This profile deploys in
-  phase 1 with a delay of 1, so claims open in **phase 2**. `script/local.sh seed` mines the
-  intervening blocks (anvil-only; it happens after the deploy broadcast, so exported addresses and
-  block numbers are unchanged) and `SeedFlow` asserts the round before claiming.
-* Claim interface: `claim(tokenAddress, share, proof)` — the distributor pays `msg.sender`, there is
-  no account argument. `claimableAmount(tokenAddress, claimer, share, proof)` quotes the payout,
-  `isClaimed(tokenAddress, claimer)` / `claimedAmount(tokenAddress, claimer)` report past claims, and
-  `airdropInfo(tokenAddress)` returns the whole per-token state (root, claim round, claimed/remaining
-  shares and amounts, snapshot URI) in one struct.
-* Claim math is unchanged in shape: `amount = balanceOf(distributor) * share / remainingShare(token)`.
-  Shares are relative, never absolute amounts.
-* The distributor implements `ILaunchDistributor.onTokenLaunched`, so child-token launches **can**
-  use it as a callback distributor (the old `NoCallback` limitation is gone).
-* Fixture (`fixtures/airdrop/anvil31337_dev.json`), generated by `script/gen_airdrop_fixture.py`:
-  double-hashed keccak leaves `keccak(keccak(abi.encode(account, share)))`, sorted-pair internal
-  nodes, unpaired last node promoted, every proof re-verified before writing. Numbers are emitted as
-  decimal **strings** (1e18 is not JS-safe as a number).
-* Deployment preflight in `DeployLocal` cross-checks the fixture root and totalShare against params
-  and requires totalShare to equal `1e18`. It does not repeat core's full snapshot checks for proofs,
-  accountCount, duplicate addresses and the sum of entry shares when reading an existing file;
-  the local generator verifies proofs and rejects duplicate addresses and invalid share allocations
-  when creating the fixture.
-* Provenance fields in the fixture (`sourceChainId 31337`, … `0x…C0FFEE01`) are synthetic and
-  labelled as such: they feed the fixture format only — the new distributor has no provenance
-  immutables, and this chain has no Burn deployment.
-* **Snapshot URI:** see §6. `core.params` supplies `GENESIS_AIRDROP_SNAPSHOT_URI` at construction.
-  Genesis URI updates remain forbidden; launched tokens can update theirs normally.
+* 创世配置来自 `params/anvil31337_dev/core.params`：`GENESIS_AIRDROP_MERKLE_ROOT`、`GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` 和 `GENESIS_AIRDROP_SNAPSHOT_URI`。广播前，`DeployLocal` 会检查 Merkle Root 与快照夹具是否匹配。
+* `claimableFromRound = max(部署时阶段, 1) + claimDelayRounds`。此配置在第 1 阶段部署，延迟为 1，因此从**第 2 阶段**开始开放铸造。`script/local.sh seed` 会挖出中间区块（只在 Anvil 中进行，且发生于部署广播后，因此不改变导出地址和区块高度），`SeedFlow` 会在空投铸造前再次断言轮次。
+* 铸造接口：`claim(tokenAddress, share, proof)`。分发器将代币发送给 `msg.sender`，没有账户地址参数。`claimableAmount(tokenAddress, claimer, share, proof)` 报价预计铸造量，`isClaimed(tokenAddress, claimer)` / `claimedAmount(tokenAddress, claimer)` 查询过往铸造记录，`airdropInfo(tokenAddress)` 则通过一个结构体返回该代币的完整状态，包括 Merkle Root、铸造轮次、已铸造/剩余份额与数量，以及快照 URI。
+* 铸造数量等于分发器当前余额乘以账户份额，再除以代币剩余份额，结果向下取整。
+* 使用该分发器发射子币时，选择 `Callback` 并传入 Merkle Root 和铸造延迟。[Core 集成规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/10-airdrop-distributor.md)
+* 空投夹具（`fixtures/airdrop/anvil31337_dev.json`）由 `script/gen_airdrop_fixture.py` 生成：叶节点使用双重哈希 `keccak(keccak(abi.encode(account, share)))`，内部节点按排序后的节点对计算，未配对的末尾节点直接晋升；写入前会重新验证每条证明。数值以十进制**字符串**输出（1e18 不能安全地表示为 JavaScript 数字）。
+* `DeployLocal` 的部署前检查会将夹具 Merkle Root 和 totalShare 与参数比对，并要求 totalShare 等于 `1e18`。读取已存在文件时，它不会重复执行 Core 的完整快照检查，例如验证证明、accountCount、重复地址和各条份额之和；创建夹具时，本地生成器会验证证明，并拒绝重复地址和无效份额分配。
+* 夹具使用供测试用的合成来源信息。铸造资格验证以 Merkle Root 为准。
+* **快照 URI：**见 §6。部署时 `core.params` 提供 `GENESIS_AIRDROP_SNAPSHOT_URI`。创世代币的 URI 仍不可更新；新发射代币的 URI 则可正常更新。
 
 ---
 
-## 10. Verification
+## 10. 验证
 
-`make verify` (`script/verify.sh`) is independent of the deploy scripts: every value is a `cast`
-call against the running node, and it exits non-zero on any failure. Full output:
-[`export/VERIFIED.md`](export/VERIFIED.md).
+`make verify`（`script/verify.sh`）独立于部署脚本运行：所有观测值都通过 `cast` 调用运行中的节点读取，任何一项失败都会返回非零状态。每次运行会将单次报告生成到所选 `$EXPORT_DIR/VERIFIED.md`。默认路径为 `export/VERIFIED.md`，Git 忽略此文件。
 
-Headline values from the verified run:
+验证会检查全部 39 个导出合约条目（33 个协议合约及六个链接库）是否具有运行时代码，并记录 Keccak-256 指纹；随后核对 Router、Factory、Token、Stake、Executor、群聊和空投合约的地址绑定，以及部署 JSON 中的配置值是否与链上一致。初始数据检查覆盖成员身份、代币与 LP 余额、交易对储备、空投快照与份额、领取轮次、创世快照 URI、初始账户 ETH 余额和 `Multicall3.getBlockNumber()`。具体断言以 [`script/verify.sh`](script/verify.sh) 为准。指纹用于识别实际部署字节，不会自动与本地构建产物比较。
 
-| check | value |
-|---|---|
-| chain id | `31337` |
-| runtime code | valid Keccak-256 fingerprint for every address recorded by that run's export |
-| `Phase.currentPhase()` | `2` on the committed run (the seed advanced to the genesis claim round; the chain mines every second afterwards) |
-| `Phase.ORIGIN_PHASE_BLOCKS()` | `120` (= 2 min per phase at `--block-time 1`) |
-| `MemberNFT.totalSupply()` | `5` |
-| `MemberNFT.balanceOf(seed[0])` | `1` |
-| `LOVE20Token.balanceOf(seed[0])` | `99799100000000000000000000` |
-| `LOVE20Token.balanceOf(AirdropDistributor)` | `500000000000000000000000000` |
-| pair reserves | `200000000000000000000000` token / `100000000000000000000` WETH |
-| LP held by `Stake` | `4472135954999579391818` |
-| `Stake.totalLiquidityShares` | `4472135954999579391818` |
-| `AirdropDistributor.airdropInfo(genesis).merkleRoot` | `0x046a5d5357fd4da6986a88fb1e2baf3603375d2099ce9f46b9d6fbe333c6c404` (= params = fixture) |
-| `AirdropDistributor.TOTAL_SHARE()` | `1000000000000000000` (= fixture) |
-| `AirdropDistributor.airdropInfo(genesis).claimableFromRound` | `2` |
-| `AirdropDistributor.claimedAmount(genesis, seed[0])` | `100000000000000000000000000` |
-| `AirdropDistributor.isClaimed(genesis, seed[0])` | `true` |
-| `AirdropDistributor.airdropInfo(genesis).totalClaimedShare` / `totalRemainingShare` | `500000000000000000` / `500000000000000000` |
-| `AirdropDistributor.airdropInfo(genesis).totalClaimedAmount` / `remainingAmount` | `500000000000000000000000000` / `500000000000000000000000000` |
-| `AirdropDistributor.airdropInfo(genesis).snapshotUri` | equals `GENESIS_AIRDROP_SNAPSHOT_URI` (§6) |
-| ETH balance of each seeded account | ≥ `100000000000000000000` wei |
-| `Multicall3.getBlockNumber()` | > 0 |
-
-The report also re-checks the wiring graph (`router.factory()`, `router.WETH()`, `factory.feeTo()==0`,
-`token.MINTER()`, `Launch.FIRST_TOKEN_ADDRESS()`, `Stake.VOTE_ADDRESS()`,
-`GroupChat.GROUP_ADDRESS()`, …) and that the committed export's `deployer`, `params.*` and
-`uniswapV2.feeTo` agree with the chain (including a non-zero deployer ETH balance), so a stale or
-hand-edited export cannot pass `make verify`. Its address table records the live size and
-Keccak-256 digest for all 39 exported contract entries (33 contracts plus the six linked
-libraries). The digest is a deployment fingerprint, not an automatic comparison with local build
-output.
-
-> The verification report records the port used for the checked deployment. The committed
-> `export/deployments/anvil31337_dev.json` carries the profile's canonical `rpcUrl`
-> (`http://127.0.0.1:8545`). The same sources and profile reproduce those addresses and block
-> numbers on a fresh chain.
+> 验证报告记录当前运行的端口、复现模式、区块高度和观测结果，并写入本地忽略文件 `$EXPORT_DIR/VERIFIED.md`。已提交的 `export/deployments/anvil31337_dev.json` 保留该配置的规范 `rpcUrl`（`http://127.0.0.1:8545`）。在全新链上使用相同源码和配置，可以复现相同地址和部署区块高度。
 >
-> The frontend e2e suite bootstraps `PORT=8555` and writes its files to `.anvil/8555/export/`.
-
+> 前端 e2e 套件通过 bootstrap 启动 `PORT=8555`，部署产物写入 `.anvil/8555/export/`，单次运行报告也保留在该端口的本地导出目录。
 ---
 
-## 11. Re-running
+## 11. 重新运行
 
 ```bash
-# everything, from scratch (stops this repo's anvil, removes build + chain state)
+# 从头运行全部步骤（停止本仓库的 Anvil，并移除构建和链状态）
 make stop
 make clean
 make bootstrap
 
-# step by step (the bootstrap order; fresh must pass before the first deployment tx)
+# 按步骤运行（顺序与 bootstrap 一致；首笔部署交易前必须通过 fresh 检查）
 make preflight && make fixture && make build && make anvil && make fresh
 make multicall3 && make libraries && make deploy && make seed
 make export && make verify
-# then: cast rpc anvil_setIntervalMining 1 --rpc-url http://127.0.0.1:8545
+# 然后执行：cast rpc anvil_setIntervalMining 1 --rpc-url http://127.0.0.1:8545
 
-# a second chain next to 8545, with its own output in .anvil/8556/
+# 在 8545 旁启动第二条链，独立输出位于 .anvil/8556/
 make bootstrap PORT=8556
 cast block-number --rpc-url http://127.0.0.1:8556
 make stop PORT=8556
 
-# the frontend e2e suite does exactly this on 8555: `pnpm e2e` bootstraps it once and reuses it
+# 前端 e2e 套件也会在 8555 执行相同流程：`pnpm e2e` 启动一次并复用该链
 
-# inspect
+# 查询链上状态
 cast call $PHASE 'currentPhase()(uint256)' --rpc-url http://127.0.0.1:8545
 cast call $MEMBER_NFT 'balanceOf(address)(uint256)' 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 --rpc-url http://127.0.0.1:8545
 cast call $PAIR 'getReserves()(uint112,uint112,uint32)' --rpc-url http://127.0.0.1:8545
 ```
 
-`make bootstrap` refuses to reuse any running chain; `make anvil` refuses to attach to a chain this
-repo did not start (no live `.anvil/anvil.pid` matching the endpoint and recorded process identity),
-so a stray anvil on 8545 cannot be silently polluted. Both print the ways out (stop it, or use
-`PORT=`).
+`make bootstrap` 拒绝复用正在运行的链；`make anvil` 也拒绝连接到本仓库未启动的链（没有与端点和已记录进程身份匹配的 `.anvil/anvil.pid`），因此不会意外污染 8545 上的其他 Anvil。两者都会打印可行的处理方式，即停止该链或使用 `PORT=` 指定其他端口。
 
-To prove determinism:
+验证部署的确定性：
 
 ```bash
 make stop && make clean && make bootstrap
 cp export/deployments/anvil31337_dev.json /tmp/anvil-1.json
 make stop && make clean && make bootstrap
-sha256sum /tmp/anvil-1.json export/deployments/anvil31337_dev.json   # same hash
+sha256sum /tmp/anvil-1.json export/deployments/anvil31337_dev.json   # 两个摘要应相同
 ```
 
-The frontend consumes the export only through `pnpm sync:anvil` (documented in the frontend's
-ADR-0004 §6); it never hand-edits the address book. The deployer nonce is never set by hand.
+前端只通过 `pnpm sync:anvil` 消费导出（详见前端 ADR-0004 §6），不会手工编辑地址簿。部署者 nonce 也不得手动设置。
 
 ---
 
-## 12. Known limitations
+## 12. 已知边界
 
-1. **No real burn-derived snapshot.** The local chain has no `Burn` deployment, so the airdrop
-   snapshot is synthetic (10 anvil accounts, equal shares, fake non-zero provenance). Shape and
-   hashing match the canonical generator exactly, so the claim UI is exercised for real.
-2. **Old exports need a fresh deployment for the genesis URI.** The URI is now a constructor
-   argument; existing contracts with an empty URI cannot be updated. Their matching bundled
-   snapshot still works. New exports also include public `coreParams` for frontend synchronization.
-3. **Address-determinism is per fresh chain.** Everything is plain `CREATE` from anvil account #0.
-   `make bootstrap` asserts a fresh chain (block 0, nonce 0, no Multicall3) and refuses to reuse one,
-   so a clean run is reproducible. Re-running `make deploy` manually on a used chain gives new
-   addresses; `export.py` will refuse to export such a run, and the frontend only consumes the export
-   through `pnpm sync:anvil`.
-4. **`make seed` is one-shot per deployment.** Running it twice on the same deployment reverts on
-   "fixture entry is not claimable" (the first run consumed the shares) and on duplicate MemberNFT
-   names. Re-run `make deploy && make seed` for a fresh stack.
-5. **Phase timing is block-based.** `PHASE_ORIGIN_PHASE_BLOCKS=120` at `--block-time 1` is 2 minutes
-   per phase, ~8 minutes per round. It is not wall-clock: a frozen chain freezes the phase.
-6. **No BSC profile.** Only `anvil31337_dev` exists here; the siblings have no BSC deploy params
-   either (only fork configs in `compatibility/`).
-7. **dex must be built already.** `dex/build/` is gitignored upstream; this repo will not build it
-   for you (that writes into `dex/`).
+1. **没有从真实销毁记录生成的快照。** 本地链没有部署 `Burn`，因此空投快照使用合成数据（10 个 Anvil 账户、均分份额、非零的虚构来源信息）。快照结构和哈希与规范生成器完全一致，所以空投铸造界面仍可进行真实链上测试。
+2. **旧导出需要重新部署，才能提供创世快照 URI。** URI 现在是构造参数，已有 URI 为空的合约不能更新。匹配的前端内置快照仍可使用。新导出也包含供前端同步使用的公开 `coreParams`。
+3. **地址确定性只适用于全新链。** 所有地址都由 Anvil 账户 #0 使用普通 `CREATE` 生成。`make bootstrap` 会断言链全新（区块 0、nonce 0、没有 Multicall3），并拒绝复用链，因此干净部署可以复现。手动在已使用的链上重新运行 `make deploy` 会产生新地址；`export.py` 会拒绝导出此类部署，前端也只通过 `pnpm sync:anvil` 消费导出。
+4. **每次部署的 `make seed` 只能运行一次。** 在同一部署上运行两次，会因“夹具条目不可铸造”（首次运行已消耗份额）或 MemberNFT 名称重复而回滚。需要新初始数据时，重新运行 `make deploy && make seed` 部署一套新合约。
+5. **阶段时长按区块计算。** 当 `--block-time 1` 时，`PHASE_ORIGIN_PHASE_BLOCKS=120` 表示每阶段 2 分钟、每轮约 8 分钟。这不是自然时间，链停止出块时阶段也会停止推进。
+6. **没有 BSC 配置。** 本仓库目前只有 `anvil31337_dev`；兄弟仓库也没有 BSC 部署参数（`compatibility/` 只有 fork 配置）。
+7. **必须先构建 dex。** 上游将 `dex/build/` 加入 gitignore；本仓库不会代为构建，因为这样会写入 `dex/`。
 
 ---
 
-## 13. Layout
+## 13. 目录结构
 
 ```text
 anvil/
-├── Makefile                     thin wrappers over script/local.sh
-├── foundry.toml                 solc 0.8.37/osaka/200, allow_paths, fs_permissions, no metadata
-├── remappings.txt               sibling remappings (via .siblings/ symlinks)
-├── siblings.lock                pinned commits for `make bootstrap PINNED=1` (url + sha per sibling)
-├── .siblings/{core,action,group-chat,libs,dex,periphery,tools}   committed relative symlinks (read-only inputs)
-├── .siblings-pinned/<repo>      gitignored `git worktree` snapshots created by `make pin` (PINNED=1)
-├── params/anvil31337_dev/       OUR parameter set, one file per area
-│   ├── network.params           chain id, anvil host/port/block-time/gas/base-fee
-│   ├── accounts.params          anvil mnemonic, deploy account index, seed account range
-│   ├── dex.params               WETH name/symbol, feeToSetter lock
-│   ├── multicall3.params        canonical address, upstream signed tx + sha256, funding
-│   ├── airdrop.params           snapshot path + total share + synthetic fixture provenance
-│   ├── core.params              token/phase/mint/submit/stake + genesis airdrop root/delay/URI
-│   ├── action.params            no numeric parameter; only the note about link-time libraries
-│   ├── group-chat.params        rounds/admins/ban thresholds/plugin slots
-│   └── seed.params              how many members, liquidity, ETH
+├── Makefile                     script/local.sh 的轻量封装
+├── foundry.toml                 solc 0.8.37/osaka/200、allow_paths、fs_permissions、禁用元数据
+├── remappings.txt               兄弟仓库 remapping（通过 .siblings/ 符号链接）
+├── siblings.lock                `make bootstrap PINNED=1` 使用的固定提交（每个兄弟仓库各含来源地址和提交摘要）
+├── .siblings/{core,action,group-chat,libs,dex,periphery,tools}   已提交的相对符号链接（只读输入）
+├── .siblings-pinned/<repo>      `make pin` 创建并由 gitignore 排除的 `git worktree` 快照（PINNED=1）
+├── params/anvil31337_dev/       本仓库配置，每类参数单独存放
+│   ├── network.params           链 ID、Anvil 主机/端口/出块间隔/gas/base-fee
+│   ├── accounts.params          Anvil 助记词、部署账户索引、初始账户范围
+│   ├── dex.params               WETH 名称/符号、feeToSetter 锁定
+│   ├── multicall3.params        固定地址、上游签名交易 + sha256、资金
+│   ├── airdrop.params           快照路径 + 总份额 + 合成夹具来源信息
+│   ├── core.params              token/phase/mint/submit/stake + 创世空投 Root/延迟/URI
+│   ├── action.params            无数值参数，只记录链接库相关说明
+│   ├── group-chat.params        轮次/管理员/封禁门槛/插件槽位
+│   └── seed.params              成员数量、流动性、ETH 配置
 ├── script/
-│   ├── local.sh                 orchestrator (preflight|fixture|anvil|stop|multicall3|libraries|deploy|seed|export|verify|build|clean|bootstrap)
-│   ├── pin-siblings.sh          make pin / pin-status / unpin / pin-lock (see "Pinned siblings")
-│   ├── DeployLibraries.s.sol    deploys the link targets first
-│   ├── DeployLocal.s.sol        WETH + UniswapV2 + core (incl. AirdropDistributor) + action + group-chat
-│   │                            + periphery/tools (BatchTransfer, LOVE20Hub — appended last)
-│   ├── SeedFlow.s.sol           round advance, claims, MemberNFTs, liquidity via Stake, ETH top-ups
-│   ├── gen_airdrop_fixture.py   merkle tree + proofs + self-verification
-│   ├── export.py                deployment JSON + ABIs + snapshot copy
-│   ├── verify.sh                cast assertions -> export/VERIFIED.md
-│   └── lib/params.sh            .params loader (lexical 1e18 expansion, required-key asserts)
+│   ├── local.sh                 流程编排（preflight|fixture|anvil|stop|multicall3|libraries|deploy|seed|export|verify|build|clean|bootstrap）
+│   ├── pin-siblings.sh          make pin / pin-status / unpin / pin-lock（见“固定兄弟仓库”）
+│   ├── DeployLibraries.s.sol    先部署链接目标库
+│   ├── DeployLocal.s.sol        WETH + UniswapV2 + Core（含 AirdropDistributor）+ Action + 链上群聊
+│   │                            + periphery/tools（BatchTransfer、LOVE20Hub，追加在末尾）
+│   ├── SeedFlow.s.sol           推进轮次、空投铸造、创建 MemberNFT、通过 Stake 添加流动性、补充 ETH
+│   ├── gen_airdrop_fixture.py   生成 Merkle 树与证明并执行自检
+│   ├── export.py                生成部署 JSON、ABI 并复制快照
+│   ├── verify.sh                链上断言与 Keccak-256 指纹 -> $EXPORT_DIR/VERIFIED.md（本地忽略）
+│   └── lib/params.sh            .params 加载器（词法展开 1e18 写法并断言必需键）
 ├── fixtures/
-│   ├── airdrop/anvil31337_dev.json          the snapshot (10 accounts, proofs)
-│   └── multicall3/multicall3_signed_tx.hex  upstream pre-signed deployment tx
-└── export/                      frontend deliverables (§5)
+│   ├── airdrop/anvil31337_dev.json          空投快照（10 个账户及证明）
+│   └── multicall3/multicall3_signed_tx.hex  上游预签名部署交易
+└── export/                      前端交付文件（§5）
 ```
 
-## 14. Troubleshooting
+## 14. 故障排查
 
-| symptom | cause / fix |
+| 现象 | 原因 / 处理方式 |
 |---|---|
-| `a chain is already running at http://127.0.0.1:8545; bootstrap only deploys onto a fresh chain` | bootstrap purposefully refuses to reuse a chain. Run `make stop && make clean && make bootstrap` for the same port; add `PORT=<port>` when the chain was a non-default one. |
-| `refusing to deploy onto a used chain: block=…, deployer nonce=…` | your chain was not clean (usually a reused/old anvil). `make stop && make clean && make bootstrap`; never set a nonce by hand. |
-| `deployment did not start from nonce 0` from `make export` | the broadcast came from a used chain. Rebuild from scratch; the export is intentionally refused. |
-| `something is already serving chain 31337 at http://127.0.0.1:8545` | another process holds the port. Stop it yourself (this repo never kills foreign processes), or use `PORT=` for an explicitly separate chain (runtime state then lives in `.anvil/<port>/`). |
-| `pid … is live but its process identity or exact endpoint does not match` | the pid may have been reused, the executable may not be `anvil`, or the served endpoint differs. The pid file is retained as evidence and no process is signalled. Inspect it and the endpoint yourself before removing the record. |
-| `legacy three-field record has no startup identity` | the file predates ownership hardening. A live process cannot be distinguished from PID reuse from three fields alone. Preserve the file and verify the endpoint manually before handling that process yourself. |
-| `missing dex artifact: ../dex/build/...` | run `make -C ../dex build` yourself (this repo will not write into `dex/`). |
-| `failed to parse, too many arguments passed` | you are passing multiple `--libraries` values to the CLI; use `FOUNDRY_LIBRARIES` (already done by `script/local.sh`). |
-| `fixture entry is not claimable` from `make seed` | seed already ran on this deployment: `make deploy && make seed`. |
-| `vm.getCode: multiple matching artifacts found` | the `.siblings/` symlinks are missing, so foundry compiled a sibling file twice. `make preflight` recreates them; then `make clean`. |
-| verification reports `no code at …` | the chain was reset/restarted after `make deploy`. Re-run `make bootstrap` (add `PORT=` if it was a non-default chain). |
-| `no .anvil/8555/anvil.pid - was the chain started by this repo?` | the e2e chain's runtime record is missing. Check `lsof -nP -iTCP:8555`; if nothing listens, the frontend's `pnpm e2e` bootstraps a fresh chain. Never point this at 8545. |
+| `a chain is already running at http://127.0.0.1:8545; bootstrap only deploys onto a fresh chain` | bootstrap 有意拒绝复用链。要在同一端口重新部署，请运行 `make stop && make clean && make bootstrap`。若链使用非默认端口，请添加 `PORT=<port>`。 |
+| `refusing to deploy onto a used chain: block=…, deployer nonce=…` | 当前链不是全新链（通常是复用了旧 Anvil）。运行 `make stop && make clean && make bootstrap`。不要手动设置 nonce。 |
+| `deployment did not start from nonce 0`（`make export`） | 广播来自已使用过的链。请从头重新部署。导出会有意拒绝这次部署。 |
+| `something is already serving chain 31337 at http://127.0.0.1:8545` | 其他进程正在使用该端口。请自行停止该进程（本仓库不会终止外部进程），或使用 `PORT=` 启动独立链（运行状态将保存在 `.anvil/<port>/`）。 |
+| `pid … is live but its process identity or exact endpoint does not match` | PID 可能已被重新分配、可执行文件可能不是 `anvil`，或服务端点不同。PID 文件会保留为证据，也不会向进程发送信号。请检查 PID 记录和端点，再决定如何处理该记录。 |
+| `legacy three-field record has no startup identity` | 该文件创建于进程归属校验加固前。仅凭三个字段，无法判断运行中的进程是否是复用后的 PID。请保留文件，并在手工处理进程前核对端点。 |
+| `missing dex artifact: ../dex/build/...` | 请自行运行 `make -C ../dex build`（本仓库不会向 `dex/` 写入内容）。 |
+| `failed to parse, too many arguments passed` | 你向命令行工具传入了多个 `--libraries` 值。请使用 `FOUNDRY_LIBRARIES`（`script/local.sh` 已使用此方式）。 |
+| `fixture entry is not claimable`（`make seed`） | 此部署已运行过 seed。需要新的部署时运行 `make deploy && make seed`。 |
+| `vm.getCode: multiple matching artifacts found` | `.siblings/` 符号链接缺失，Foundry 因此将兄弟仓库文件重复编译。运行 `make preflight` 重建链接，然后运行 `make clean`。 |
+| 验证报错 `no code at …` | `make deploy` 之后链被重置或重启。请重新运行 `make bootstrap`（若使用非默认端口，添加 `PORT=`）。 |
+| `no .anvil/8555/anvil.pid - was the chain started by this repo?` | e2e 链的运行记录缺失。请检查 `lsof -nP -iTCP:8555`。若无进程监听，前端的 `pnpm e2e` 会启动新链。不要将 e2e 指向 8545。 |
 
-## 15. Credits
+## 15. 致谢
 
-Protocol sources: the sibling repositories (`core`, `action`, `group-chat`, `libs`, `dex`) — compiled
-read-only, never modified. Airdrop: core's `AirdropDistributor` (snapshot format follows
-`LOVE20TKM/burn`). Multicall3: `mds1/multicall` (upstream
-pre-signed deployment transaction). UniswapV2: `Uniswap/v2-core` + `v2-periphery` via `dex/build`.
+协议源码来自兄弟仓库（`core`、`action`、`group-chat`、`libs`、`dex`），以只读方式编译，不会修改。空投使用 Core 的 `AirdropDistributor`（快照格式沿用 `LOVE20TKM/burn`）。Multicall3 部署交易由 `mds1/multicall` 上游预签名。UniswapV2 使用 `dex/build` 中的 `Uniswap/v2-core` + `v2-periphery` 产物。
