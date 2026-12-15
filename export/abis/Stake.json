@@ -776,7 +776,7 @@
   },
   {
     "type": "function",
-    "name": "totalValidBoostShares",
+    "name": "totalBoostPower",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -800,7 +800,7 @@
   },
   {
     "type": "function",
-    "name": "totalValidBoostSharesAdded",
+    "name": "totalBoostPowerAdded",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -824,7 +824,7 @@
   },
   {
     "type": "function",
-    "name": "totalValidBoostSharesRemoved",
+    "name": "totalBoostPowerRemoved",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -866,7 +866,7 @@
   },
   {
     "type": "function",
-    "name": "validBoostShares",
+    "name": "boostPower",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -993,7 +993,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "totalValidBoostShares",
+        "name": "totalBoostPower",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -1474,7 +1474,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "totalValidBoostShares",
+        "name": "totalBoostPower",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
