@@ -151,7 +151,7 @@
   },
   {
     "type": "function",
-    "name": "burnProposalReward",
+    "name": "cancelProposalReward",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -174,7 +174,7 @@
   },
   {
     "type": "function",
-    "name": "burnUnusedBoostReward",
+    "name": "cancelUnusedBoostReward",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -534,7 +534,7 @@
   },
   {
     "type": "function",
-    "name": "totalRewardBurned",
+    "name": "totalRewardCancelled",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -634,7 +634,7 @@
   },
   {
     "type": "event",
-    "name": "ProposalRewardBurned",
+    "name": "ProposalRewardCancelled",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -661,7 +661,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "totalRewardBurned",
+        "name": "totalRewardCancelled",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -714,7 +714,7 @@
   },
   {
     "type": "event",
-    "name": "RewardBurned",
+    "name": "RewardCancelled",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -735,7 +735,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "totalRewardBurned",
+        "name": "totalRewardCancelled",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -744,7 +744,7 @@
         "name": "reason",
         "type": "uint8",
         "indexed": false,
-        "internalType": "enum BurnReason"
+        "internalType": "enum CancelReason"
       }
     ],
     "anonymous": false
@@ -952,7 +952,7 @@
   },
   {
     "type": "error",
-    "name": "ProposalRewardAlreadyBurned",
+    "name": "ProposalRewardAlreadyCancelled",
     "inputs": [
       {
         "name": "tokenAddress",

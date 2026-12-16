@@ -149,7 +149,7 @@
         "internalType": "uint256[]"
       },
       {
-        "name": "joinRounds",
+        "name": "phases",
         "type": "uint256[]",
         "internalType": "uint256[]"
       },
@@ -183,7 +183,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "joinRound",
+        "name": "phase",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -217,7 +217,7 @@
         "internalType": "uint256[]"
       },
       {
-        "name": "joinRounds",
+        "name": "phases",
         "type": "uint256[]",
         "internalType": "uint256[]"
       },
@@ -285,7 +285,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "joinRound",
+        "name": "phase",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -320,11 +320,6 @@
         "internalType": "uint256"
       }
     ]
-  },
-  {
-    "type": "error",
-    "name": "JoinRoundNotStarted",
-    "inputs": []
   },
   {
     "type": "error",
