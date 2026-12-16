@@ -110,7 +110,7 @@ LOVE20Hub(Stake)
 
 **`BatchTransfer` 和 `LOVE20Hub` 特意追加在部署顺序的末尾。** 本仓库的所有地址都是普通 `CREATE(deployer, nonce)` 的结果，因此在前面插入模块会递移之后所有合约的 nonce，并悄然改变已提交的地址簿（`MemberNFT`、`Stake`、`Vote`、`Mint`、各 Executor 和 Group Chat 合约等）。所以这两个兄弟仓库的模块放在整套协议之后、`_writeAddresses` 之前，以保持之前所有地址不变。`BatchTransfer`（tools）没有构造参数，也不依赖协议；`LOVE20Hub`（periphery）只接收 `STAKE_ADDRESS`，并从 `Stake` 派生 router、factory、launch、memberNFT、wrapped-native 和 DEX 费率配置。没有后续模块消费这两个地址，因此只能把它们放在末尾。
 
-`DeployCore._deployContracts` 在 `Phase` 和 `Launch` 之间部署 `AirdropDistributor`。`DeployLocal` 在 `CoreConfig` 中传入创世 Merkle Root、领取延迟和快照 URI，并从 Core 部署结果读取分发器地址。`LOVE20Token` 构造函数将全部 `LAUNCH_AMOUNT` 铸给该分发器。
+`DeployCore._deployContracts` 在 `Phase` 和 `Launch` 之间部署 `AirdropDistributor`。`DeployLocal` 在 `CoreConfig` 中传入创世 Merkle Root、起始可领取轮和快照 URI，并从 Core 部署结果读取分发器地址。`LOVE20Token` 构造函数将全部 `LAUNCH_AMOUNT` 铸给该分发器。
 
 **Core 的顺序由其所属兄弟仓库决定。** `DeployLocal` 继承自 `core/script/deploy/DeployCore.s.sol` 中的 `DeployCore` 并调用其 `_deployContracts`，所以 `DeployCore._predictAddresses()` 中的 CREATE nonce 预测（`AirdropDistributor = nonce+1`、`Launch = nonce+2`、`MemberNFT = nonce+3`、`Vote = nonce+6`、`Mint = nonce+7`）与实际部署使用同一条代码路径，其中包含预测不匹配时明确失败的 `require`。`_predictor()` 被重写为从环境变量读取 `DEPLOYER_ADDRESS`，而不是读取 `msg.sender`，以确保它与广播账户一致。
 
@@ -158,7 +158,7 @@ export/
   "uniswapV2": { "factory": "0x…", "router02": "0x…", "weth": "0x…", "pair": "0x…", "feeTo": "0x0000000000000000000000000000000000000000", "pairInitCodeHash": "0x96e8…" },
   "airdropDistributor": {
     "address": "0x…", "token": "0x…", "merkleRoot": "0x…", "totalShare": "1000000000000000000",
-    "accountCount": "10", "claimDelayRounds": 1, "claimableFromRound": 2,
+    "accountCount": "10", "claimableFromRound": 2,
     "totalClaimedShare": 500000000000000000, "totalRemainingShare": 500000000000000000,
     "totalClaimedAmount": 500000000000000000000000000, "remainingAmount": 500000000000000000000000000,
     "snapshotUri": "https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json",
@@ -218,7 +218,7 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 | 项目 | 方式 | 验证运行结果 |
 |---|---|---|
 | ETH | 账户 #0 为每个初始账户补足至 `SEED_ETH_PER_ACCOUNT`（100 ETH）；流动性成员的目标余额为 `SEED_ETH_PER_ACCOUNT + SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT`（100 ETH，用于包装后质押）`+ SEED_GAS_ALLOWANCE`（签署交易所需的 0.2 ETH），即 200.2 ETH。`SEED_ETH_PER_ACCOUNT` 指初始数据写入后必须保留的余额，而非转出的金额 | 5 个账户余额均 ≥ 100 ETH（Anvil 已为其注入 ETH，因此通常无需补充） |
-| 领取轮次 | `script/local.sh` 在写入初始数据前挖到 `claimableFromRound`（= max(部署时阶段,1) + `GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` = **2**）；`SeedFlow` 会再次断言轮次 | bootstrap 结束于**第 2 阶段**（区块 121），而非第 1 阶段 |
+| 领取轮次 | `script/local.sh` 在写入初始数据前挖到 `claimableFromRound`（= 绝对配置 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` = **2**）；`SeedFlow` 会再次断言轮次 | bootstrap 结束于**第 2 阶段**（区块 121），而非第 1 阶段 |
 | 空投铸造 | 前 `SEED_MEMBER_COUNT`（5）个账户各自使用自己的密钥调用 `AirdropDistributor.claim(token, share, proof)`（`msg.sender` 即领取账户） | 铸造 5 × 1e26 枚代币；账户 5–9 保留未铸状态，供**空投界面**测试 |
 | MemberNFT | 上述 5 个账户各自完成空投铸造后，调用 `approve` + `mint("Testdev-member-<i>")`（名称按原样保存） | 创建 5 个身份，编号 1–5；每次铸造销毁 9e20 枚代币 |
 | 流动性和治理 | 账户 #0 包装 100 ETH → `WETH.deposit`，授权 `Stake` 后调用 `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1, deadline)` | 交易对储备为 **200 000 枚代币 / 100 WETH**（价格为 2000 枚代币/ETH），`Stake` 获得 4.472135954999579391818e21 枚 LP |
@@ -324,11 +324,11 @@ make stop PORT=8580
 
 本地部署使用 Core 的 `AirdropDistributor` 和生成的本地快照。
 
-* 创世配置来自 `params/anvil31337_dev/core.params`：`GENESIS_AIRDROP_MERKLE_ROOT`、`GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS` 和 `GENESIS_AIRDROP_SNAPSHOT_URI`。广播前，`DeployLocal` 会检查 Merkle Root 与快照夹具是否匹配。
-* `claimableFromRound = max(部署时阶段, 1) + claimDelayRounds`。此配置在第 1 阶段部署，延迟为 1，因此从**第 2 阶段**开始开放铸造。`script/local.sh seed` 会挖出中间区块（只在 Anvil 中进行，且发生于部署广播后，因此不改变导出地址和区块高度），`SeedFlow` 会在空投铸造前再次断言轮次。
+* 创世配置来自 `params/anvil31337_dev/core.params`：`GENESIS_AIRDROP_MERKLE_ROOT`、`GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` 和 `GENESIS_AIRDROP_SNAPSHOT_URI`。广播前，`DeployLocal` 会检查 Merkle Root 与快照夹具是否匹配。
+* `claimableFromRound` 是绝对协议阶段，由 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` 配置（必须 >= 部署时当前阶段）。此配置在第 1 阶段部署、值为 2，因此从**第 2 阶段**开始开放铸造。`script/local.sh seed` 会挖出中间区块（只在 Anvil 中进行，且发生于部署广播后，因此不改变导出地址和区块高度），`SeedFlow` 会在空投铸造前再次断言轮次。
 * 铸造接口：`claim(tokenAddress, share, proof)`。分发器将代币发送给 `msg.sender`，没有账户地址参数。`claimableAmount(tokenAddress, claimer, share, proof)` 报价预计铸造量，`isClaimed(tokenAddress, claimer)` / `claimedAmount(tokenAddress, claimer)` 查询过往铸造记录，`airdropInfo(tokenAddress)` 则通过一个结构体返回该代币的完整状态，包括 Merkle Root、铸造轮次、已铸造/剩余份额与数量，以及快照 URI。
 * 铸造数量等于分发器当前余额乘以账户份额，再除以代币剩余份额，结果向下取整。
-* 使用该分发器发射子币时，选择 `Callback` 并传入 Merkle Root 和铸造延迟。[Core 集成规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/09-airdrop-distributor.md)
+* 使用该分发器发射子币时，选择 `Callback` 并传入 Merkle Root 和起始可领取轮。[Core 集成规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/09-airdrop-distributor.md)
 * 空投夹具（`fixtures/airdrop/anvil31337_dev.json`）由 `script/gen_airdrop_fixture.py` 生成：叶节点使用双重哈希 `keccak(keccak(abi.encode(account, share)))`，内部节点按排序后的节点对计算，未配对的末尾节点直接晋升；写入前会重新验证每条证明。数值以十进制**字符串**输出（1e18 不能安全地表示为 JavaScript 数字）。
 * `DeployLocal` 的部署前检查会将夹具 Merkle Root 和 totalShare 与参数比对，并要求 totalShare 等于 `1e18`。读取已存在文件时，它不会重复执行 Core 的完整快照检查，例如验证证明、accountCount、重复地址和各条份额之和；创建夹具时，本地生成器会验证证明，并拒绝重复地址和无效份额分配。
 * 夹具使用供测试用的合成来源信息。铸造资格验证以 Merkle Root 为准。
@@ -417,7 +417,7 @@ anvil/
 │   ├── dex.params               WETH 名称/符号、feeToSetter 锁定
 │   ├── multicall3.params        固定地址、上游签名交易 + sha256、资金
 │   ├── airdrop.params           快照路径 + 总份额 + 合成夹具来源信息
-│   ├── core.params              token/phase/mint/submit/stake + 创世空投 Root/延迟/URI
+│   ├── core.params              token/phase/mint/submit/stake + 创世空投 Root/起始可领取轮/URI
 │   ├── action.params            无数值参数，只记录链接库相关说明
 │   ├── group-chat.params        轮次/管理员/封禁门槛/插件槽位
 │   └── seed.params              成员数量、流动性、ETH 配置

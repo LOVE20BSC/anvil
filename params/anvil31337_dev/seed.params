@@ -10,10 +10,9 @@
 # the root token's pair (that pair is created empty by Launch._ensurePair - it has zero reserves
 # until this step runs).
 #
-# Claim timing: the distributor records claimableFromRound = max(phase at deploy, 1) +
-# GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS (= 2 on this profile). `make seed` therefore advances the chain
-# to that round first (script/local.sh mines the intervening blocks; SeedFlow re-asserts the round
-# and fails loudly if it is still too early).
+# Claim timing: the distributor stores the absolute GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND (= 2 on
+# this profile). `make seed` therefore advances the chain to that round first (script/local.sh mines
+# the intervening blocks; SeedFlow re-asserts the round and fails loudly if it is still too early).
 #
 # Token amounts are absolute (not shares): the root token has 18 decimals and 1e27 total supply, so
 # 2e23 community tokens + 100e18 WETH is a ~2000 token/ETH initial price, deep enough that the

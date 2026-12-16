@@ -382,7 +382,7 @@ def profile_metadata(profile: str) -> dict:
             **seed_counts(),
         },
         "airdrop": {
-            "claimDelayRounds": param_uint(params, "GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS"),
+            "claimableFromRound": param_uint(params, "GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND"),
             "intendedSnapshotUri": require_param(params, "GENESIS_AIRDROP_SNAPSHOT_URI"),
         },
     }

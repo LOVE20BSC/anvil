@@ -56,10 +56,11 @@ TOKEN_SYMBOL_LENGTH=6
 # exists in any repo; it cannot seed this chain. The value below is the fixture's actual root, which
 # is also the root in the frontend's committed public/airdrop snapshot.
 GENESIS_AIRDROP_MERKLE_ROOT=0x046a5d5357fd4da6986a88fb1e2baf3603375d2099ce9f46b9d6fbe333c6c404
-# claimableFromRound = max(phase at deployment, 1) + this value. The bootstrap deploys in phase 1,
-# so the genesis claims are accepted from round 2 onwards; script/local.sh mines the intervening
-# blocks before `make seed` runs. Must be <= AirdropDistributor.MAX_CLAIM_DELAY_ROUNDS (1000).
-GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS=1
+# The genesis claim start is an absolute protocol phase, not a delay. The bootstrap deploys in
+# phase 1 and the seed starts in phase 2, so genesis claims open at the start of round 2
+# (script/local.sh mines the intervening blocks before `make seed` runs). Must be >= the current
+# phase at deployment and nonzero.
+GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND=2
 
 # --- Mint (1e18 = 100%) ----------------------------------------------------------------------
 PROPOSAL_REWARD_MIN_VOTE_RATIO=5e16

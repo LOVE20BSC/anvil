@@ -204,7 +204,7 @@ contract DeployLocal is DeployCore {
         address deployer;
         // genesis airdrop: contract configuration (core.params) + the snapshot it must agree with
         bytes32 genesisMerkleRoot;
-        uint256 genesisClaimDelayRounds;
+        uint256 genesisClaimableFromRound;
         uint256 totalShare;
         // group-chat (executors derive the protocol graph from Mint; GroupService additionally derives
         // its protocol graph through GroupActionExecutor)
@@ -382,7 +382,7 @@ contract DeployLocal is DeployCore {
 
         // AirdropDistributor configuration, passed straight through to DeployCore.CoreConfig.
         params.genesisMerkleRoot = vm.envBytes32("GENESIS_AIRDROP_MERKLE_ROOT");
-        params.genesisClaimDelayRounds = vm.envUint("GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS");
+        params.genesisClaimableFromRound = vm.envUint("GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND");
         params.totalShare = vm.envUint("TOTAL_SHARE");
 
         string memory snapshot = vm.readFile(vm.envString("AIRDROP_SNAPSHOT_FILE"));
@@ -422,7 +422,7 @@ contract DeployLocal is DeployCore {
         config.dexConfig.router = address(0);
         config.dexConfig.pairFactory = address(0);
         config.genesisMerkleRoot = params.genesisMerkleRoot;
-        config.genesisClaimDelayRounds = params.genesisClaimDelayRounds;
+        config.genesisClaimableFromRound = params.genesisClaimableFromRound;
         config.genesisSnapshotUri = vm.envString("GENESIS_AIRDROP_SNAPSHOT_URI");
         config.tokenName = vm.envString("TOKEN_NAME");
         config.tokenSymbol = vm.envString("TOKEN_SYMBOL");

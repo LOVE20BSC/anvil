@@ -382,15 +382,10 @@ check "AirdropDistributor.airdropInfo.merkleRoot == fixture root" "$fixture_root
 check "AirdropDistributor.TOTAL_SHARE == fixture totalShare" \
     "$fixture_total" "$(call "$DISTRIBUTOR" 'TOTAL_SHARE()(uint256)')"
 
-# claimableFromRound was frozen as max(phase at deploy, 1) + claim delay. Read the distributor's own
-# deployment block from the export and ask the chain what phase that block was in, instead of
-# assuming the bootstrap never crossed a phase boundary (it runs in phase 1).
-distributor_block="$(json_path contracts AirdropDistributor blockNumber)"
-phase_at_deploy="$(call "$PHASE" 'phaseAtBlock(uint256)(uint256)' "$distributor_block")"
-base_round=$(( phase_at_deploy > 0 ? phase_at_deploy : 1 ))
-expected_from_round=$(( base_round + GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS ))
-check "AirdropDistributor.airdropInfo.claimableFromRound" "$expected_from_round" "$claimable_from_round"
-check_gt "AirdropDistributor claim round reached by now" "$(( expected_from_round - 1 ))" "$current_phase"
+# The genesis claim start is the absolute protocol phase configured in core.params. The deployment
+# asserts it is at least the round at construction; compare the stored value with that configuration.
+check "AirdropDistributor.airdropInfo.claimableFromRound" "$GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND" "$claimable_from_round"
+check_gt "AirdropDistributor claim round reached by now" "$(( GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND - 1 ))" "$current_phase"
 
 # The seed claims the first SEED_MEMBER_COUNT entries; shares are equal, so each payout is exactly
 # launchAmount * share / TOTAL_SHARE (balance and remaining share shrink by the same ratio).

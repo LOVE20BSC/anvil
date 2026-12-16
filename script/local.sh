@@ -817,7 +817,7 @@ cmd_deploy() {
 # ------------------------------------------------------------------------------------------------
 # seed
 # ------------------------------------------------------------------------------------------------
-# AirdropDistributor records claimableFromRound = max(phase at deploy, 1) + claim delay. The
+# AirdropDistributor records the absolute claimableFromRound configured in core.params. The
 # bootstrap deploys in phase 1 and the seed runs immediately, so on this profile every claim would
 # revert ClaimRoundNotReached until phase 2. Mining the gap is chain control, not state forgery:
 # it is the local equivalent of waiting for the round. It happens AFTER the DeployLocal broadcast,

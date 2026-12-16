@@ -2,7 +2,7 @@
 #
 # The distribution itself now lives in core: DeployCore deploys
 # core/src/distributor/AirdropDistributor.sol and configures the genesis token with
-# GENESIS_AIRDROP_MERKLE_ROOT / GENESIS_AIRDROP_CLAIM_DELAY_ROUNDS from core.params. This repo no
+# GENESIS_AIRDROP_MERKLE_ROOT / GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND from core.params. This repo no
 # longer vendors an Airdrop contract and no longer passes any of these values to a constructor.
 #
 # What remains here is the SNAPSHOT, not contract configuration:
