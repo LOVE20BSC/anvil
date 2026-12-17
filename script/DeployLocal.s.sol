@@ -319,9 +319,6 @@ contract DeployLocal is DeployCore {
             )
         );
         console2.log("TokenGovManager   ", deployed.tokenGovManager);
-        // The action managers split into a main chat and a governance chat. They resolve a
-        // proposal's executor when an action is activated and record it per group; their Vote comes
-        // from the MemberNFT root token path.
         deployed.groupActionMainManager = address(
             new GroupActionMainManager(
                 deployed.groupChat,
