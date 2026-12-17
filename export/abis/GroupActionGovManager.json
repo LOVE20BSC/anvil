@@ -23,11 +23,6 @@
         "internalType": "address"
       },
       {
-        "name": "groupActionExecutorAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
         "name": "recentRounds",
         "type": "uint256",
         "internalType": "uint256"
@@ -64,19 +59,6 @@
   {
     "type": "function",
     "name": "BEFORE_POST_PLUGIN_ADDRESS",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "GROUP_ACTION_EXECUTOR_ADDRESS",
     "inputs": [],
     "outputs": [
       {
@@ -329,6 +311,25 @@
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "executorByGroupId",
+    "inputs": [
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "executorAddress",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "view"

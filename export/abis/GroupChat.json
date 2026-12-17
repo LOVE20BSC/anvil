@@ -353,7 +353,7 @@
   },
   {
     "type": "function",
-    "name": "currentRound",
+    "name": "currentPhase",
     "inputs": [],
     "outputs": [
       {
@@ -503,7 +503,7 @@
             "internalType": "address"
           },
           {
-            "name": "round",
+            "name": "phase",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -589,7 +589,7 @@
             "internalType": "address"
           },
           {
-            "name": "round",
+            "name": "phase",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -768,7 +768,7 @@
             "internalType": "address"
           },
           {
-            "name": "round",
+            "name": "phase",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -869,7 +869,7 @@
             "internalType": "address"
           },
           {
-            "name": "round",
+            "name": "phase",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -920,7 +920,7 @@
   },
   {
     "type": "function",
-    "name": "messagesByRound",
+    "name": "messagesByPhase",
     "inputs": [
       {
         "name": "groupId",
@@ -928,7 +928,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "phase",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -970,7 +970,7 @@
             "internalType": "address"
           },
           {
-            "name": "round",
+            "name": "phase",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -1071,7 +1071,7 @@
             "internalType": "address"
           },
           {
-            "name": "round",
+            "name": "phase",
             "type": "uint256",
             "internalType": "uint256"
           },
@@ -1122,6 +1122,159 @@
   },
   {
     "type": "function",
+    "name": "phaseInfo",
+    "inputs": [
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "phase",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "phaseSpan",
+        "type": "tuple",
+        "internalType": "struct IGroupChat.PhaseSpan",
+        "components": [
+          {
+            "name": "phase",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "startMessageId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "endMessageId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "messageCount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "phaseInfosByPhases",
+    "inputs": [
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "requestedPhases",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct IGroupChat.PhaseSpan[]",
+        "components": [
+          {
+            "name": "phase",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "startMessageId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "endMessageId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "messageCount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "phases",
+    "inputs": [
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "phaseList",
+        "type": "tuple[]",
+        "internalType": "struct IGroupChat.PhaseSpan[]",
+        "components": [
+          {
+            "name": "phase",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "startMessageId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "endMessageId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "messageCount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "post",
     "inputs": [
       {
@@ -1157,159 +1310,6 @@
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "roundInfo",
-    "inputs": [
-      {
-        "name": "groupId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "roundSpan",
-        "type": "tuple",
-        "internalType": "struct IGroupChat.RoundSpan",
-        "components": [
-          {
-            "name": "round",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "startMessageId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "endMessageId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "messageCount",
-            "type": "uint256",
-            "internalType": "uint256"
-          }
-        ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "roundInfosByRounds",
-    "inputs": [
-      {
-        "name": "groupId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "requestedRounds",
-        "type": "uint256[]",
-        "internalType": "uint256[]"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "tuple[]",
-        "internalType": "struct IGroupChat.RoundSpan[]",
-        "components": [
-          {
-            "name": "round",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "startMessageId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "endMessageId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "messageCount",
-            "type": "uint256",
-            "internalType": "uint256"
-          }
-        ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "rounds",
-    "inputs": [
-      {
-        "name": "groupId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "offset",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "limit",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "reverse",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "roundList",
-        "type": "tuple[]",
-        "internalType": "struct IGroupChat.RoundSpan[]",
-        "components": [
-          {
-            "name": "round",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "startMessageId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "endMessageId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "messageCount",
-            "type": "uint256",
-            "internalType": "uint256"
-          }
-        ]
-      },
-      {
-        "name": "totalCount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -1538,7 +1538,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "phase",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -1728,7 +1728,7 @@
         "internalType": "address"
       },
       {
-        "name": "round",
+        "name": "phase",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -2033,6 +2033,22 @@
   },
   {
     "type": "error",
+    "name": "PhaseNotStarted",
+    "inputs": [
+      {
+        "name": "requiredPhase",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "currentPhase",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "PluginNotContract",
     "inputs": [
       {
@@ -2073,22 +2089,6 @@
     "type": "error",
     "name": "Reentrant",
     "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "RoundNotStarted",
-    "inputs": [
-      {
-        "name": "requiredRound",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "currentRound",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
   },
   {
     "type": "error",

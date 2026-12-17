@@ -309,10 +309,10 @@
     "abiSha256": {
       "AirdropDistributor": "f1f925f66d1d4d3d5e90e09821121b92673aa3ff63af930810202238414a8264",
       "BatchTransfer": "9184f987343809463cff9afdcf19e35e726fae3c06f3d3c367ba4a318ecd0c83",
-      "GroupActionExecutor": "087290b008231dac606095d8b60b8ec4b5195e99b9735452b0110c11854cc77a",
-      "GroupActionGovManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
-      "GroupActionMainManager": "44e00313bfb72702da7880bc59d4da111c80c84ec9f9906e7fee7ab85d69a460",
-      "GroupChat": "82003b475605626172c9ac6132abf777acab2096704aec62db569efb762516d2",
+      "GroupActionExecutor": "fde51c0fb5da8b18bc1a79401fac1363ddbb39478dd79eeaf02899ed790a4a5c",
+      "GroupActionGovManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
+      "GroupActionMainManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
+      "GroupChat": "6e5c7cfa85e5fe8dbc19c459ccc6f0c1d6b26dcf7d050fd45d3174bcda0e7f44",
       "GroupManager": "f02d604dbf646be21108514d5c6e1ecbe069d7aefc246be9914cda4255207c08",
       "GroupMemberRelation": "725c835107c8989625d48d999107898304283460491e5be06c5c2dccd54ace50",
       "GroupServiceExecutor": "5f0b96004e543efaba63faed12eccc36cb54c011982913d31e2b21638a71f860",
@@ -339,11 +339,11 @@
     },
     "repos": {
       "action": {
-        "commit": "ebda0c62d172cc71ed8569f81b72cc4c9d690823",
+        "commit": "d73fc547bbd2184fcb8890764003aa92a682c0dc",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "dbbee4a74b542e894a26abc02812c1a0c20059aa",
+        "commit": "17b4f5dd9ba59e154435cf662f8b0cb4f7fa6bec",
         "kind": "commit"
       },
       "core": {
@@ -355,7 +355,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "52b1eb6780a76b97e78ea258fff19352b70d2f69",
+        "commit": "0b2543ab95590e9c3207943472738ca285f91e49",
         "kind": "commit"
       },
       "libs": {
