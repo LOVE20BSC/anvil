@@ -343,7 +343,7 @@
         "kind": "commit"
       },
       "anvil": {
-        "commit": "95de509e1d2ea7fa31fcdb7d56d81c6d82b5b126",
+        "commit": "863c797c1e481d615606487d397369ab28a5c75a",
         "kind": "commit"
       },
       "core": {
@@ -355,7 +355,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "abb3bd5258d2563e0a6fc5ade25b24aba3a9c749",
+        "commit": "a1733b0f618a82829f93e4d53bde38cfa7f28b52",
         "kind": "commit"
       },
       "libs": {
