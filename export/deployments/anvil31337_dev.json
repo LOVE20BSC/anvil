@@ -309,7 +309,7 @@
     "abiSha256": {
       "AirdropDistributor": "f1f925f66d1d4d3d5e90e09821121b92673aa3ff63af930810202238414a8264",
       "BatchTransfer": "9184f987343809463cff9afdcf19e35e726fae3c06f3d3c367ba4a318ecd0c83",
-      "GroupActionExecutor": "fde51c0fb5da8b18bc1a79401fac1363ddbb39478dd79eeaf02899ed790a4a5c",
+      "GroupActionExecutor": "e486261ecbfe9924c0fc50fb3520036a6ad94c7824d56c635382c10b7544e8c4",
       "GroupActionGovManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
       "GroupActionMainManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
       "GroupChat": "6e5c7cfa85e5fe8dbc19c459ccc6f0c1d6b26dcf7d050fd45d3174bcda0e7f44",
@@ -339,11 +339,11 @@
     },
     "repos": {
       "action": {
-        "commit": "d73fc547bbd2184fcb8890764003aa92a682c0dc",
+        "commit": "8ab683b962510aaeec89cc3e4a9fa05c82929e68",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "17b4f5dd9ba59e154435cf662f8b0cb4f7fa6bec",
+        "commit": "b341a8567664dd58c6231cbf35e306079c4b1bea",
         "kind": "commit"
       },
       "core": {
@@ -355,7 +355,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "0b2543ab95590e9c3207943472738ca285f91e49",
+        "commit": "080b032210d4fe8facece579e1a421f26d110cd1",
         "kind": "commit"
       },
       "libs": {

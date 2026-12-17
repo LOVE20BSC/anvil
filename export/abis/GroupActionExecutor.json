@@ -822,7 +822,7 @@
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "joined",
         "type": "bool",
         "internalType": "bool"
       }
