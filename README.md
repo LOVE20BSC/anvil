@@ -102,8 +102,8 @@ GroupMemberScope
 GroupJoinScopeSource
 TokenMainManager
 TokenGovManager
-GroupActionMainManager         绑定 GroupActionExecutor；链群主群（TYPE_CODE "am"）
-GroupActionGovManager          绑定 GroupActionExecutor；链群治理群（TYPE_CODE "ag"）
+GroupActionMainManager         按 action 的 proposalExecutor 记录 executor；链群主群（TYPE_CODE "am"）
+GroupActionGovManager          按 action 的 proposalExecutor 记录 executor；链群治理群（TYPE_CODE "ag"）
 BatchTransfer                   ← DeployLocal 追加的 periphery/tools 部署段开始
 LOVE20Hub(Stake)
 ```

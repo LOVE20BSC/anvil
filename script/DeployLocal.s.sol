@@ -319,16 +319,15 @@ contract DeployLocal is DeployCore {
             )
         );
         console2.log("TokenGovManager   ", deployed.tokenGovManager);
-        // The action managers split into a main chat and a governance chat (group-chat's four-manager
-        // model). Both bind the same executor and derive their vote address from it, so neither takes
-        // the vote address as a constructor argument any more.
+        // The action managers split into a main chat and a governance chat. They resolve a
+        // proposal's executor when an action is activated and record it per group; their Vote comes
+        // from the MemberNFT root token path.
         deployed.groupActionMainManager = address(
             new GroupActionMainManager(
                 deployed.groupChat,
                 deployed.govVotedBanSource,
                 params.beforePostPlugin,
                 params.afterPostPlugin,
-                deployed.groupActionExecutor,
                 params.actionRecentRounds
             )
         );
@@ -339,7 +338,6 @@ contract DeployLocal is DeployCore {
                 deployed.govVotedBanSource,
                 params.beforePostPlugin,
                 params.afterPostPlugin,
-                deployed.groupActionExecutor,
                 params.actionRecentRounds
             )
         );
@@ -669,10 +667,6 @@ contract DeployLocal is DeployCore {
         Deployed memory deployed,
         Params memory params
     ) internal view {
-        require(
-            IGroupActionChatManager(manager).GROUP_ACTION_EXECUTOR_ADDRESS() == deployed.groupActionExecutor,
-            string.concat(label, ".GROUP_ACTION_EXECUTOR mismatch")
-        );
         require(
             IGroupActionChatManager(manager).RECENT_ROUNDS() == params.actionRecentRounds,
             string.concat(label, ".RECENT_ROUNDS mismatch")

@@ -278,7 +278,7 @@ class DeployScriptsTest(unittest.TestCase):
             self.assertIsNotNone(manager, manager_name)
             self.assertEqual(
                 re.findall(
-                    r"deployed\.(?:groupChat|govVotedBanSource|groupActionExecutor)"
+                    r"deployed\.(?:groupChat|govVotedBanSource)"
                     r"|params\.(?:beforePostPlugin|afterPostPlugin|actionRecentRounds)",
                     manager.group(1),
                 ),
@@ -287,7 +287,6 @@ class DeployScriptsTest(unittest.TestCase):
                     "deployed.govVotedBanSource",
                     "params.beforePostPlugin",
                     "params.afterPostPlugin",
-                    "deployed.groupActionExecutor",
                     "params.actionRecentRounds",
                 ],
             )
@@ -374,7 +373,6 @@ class DeployScriptsTest(unittest.TestCase):
         ):
             self.assertIn(f"IManagerBase(manager).{getter}()", source)
         for getter in (
-            "GROUP_ACTION_EXECUTOR_ADDRESS",
             "RECENT_ROUNDS",
             "SUBMIT_ADDRESS",
         ):
@@ -407,7 +405,6 @@ class DeployScriptsTest(unittest.TestCase):
             source,
         )
         for getter in (
-            "GROUP_ACTION_EXECUTOR_ADDRESS()",
             "RECENT_ROUNDS()",
             "SUBMIT_ADDRESS()",
         ):
@@ -567,10 +564,10 @@ exit 9
                 source = source_path.read_text()
                 self.assertEqual(
                     constructor_parameter_types(source),
-                    ["address", "address", "address", "address", "address", "uint256"],
+                    ["address", "address", "address", "address", "uint256"],
                 )
                 self.assertIn(f'return "{type_code}";', source)
-        self.assertRegex(interface, r"function\s+GROUP_ACTION_EXECUTOR_ADDRESS\s*\(\s*\)")
+        self.assertRegex(interface, r"function\s+executorByGroupId\s*\(\s*")
         self.assertRegex(interface, r"function\s+RECENT_ROUNDS\s*\(\s*\)")
         self.assertRegex(interface, r"function\s+SUBMIT_ADDRESS\s*\(\s*\)")
         self.assertRegex(manager_base_interface, r"function\s+VOTE_ADDRESS\s*\(\s*\)")

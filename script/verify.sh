@@ -284,8 +284,6 @@ check_manager "GroupActionMainManager" "$GROUP_ACTION_MAIN_MANAGER"
 check_manager "GroupActionGovManager" "$GROUP_ACTION_GOV_MANAGER"
 for action_manager in "$GROUP_ACTION_MAIN_MANAGER" "$GROUP_ACTION_GOV_MANAGER"; do
     contract="GroupAction$( [ "$action_manager" = "$GROUP_ACTION_MAIN_MANAGER" ] && echo Main || echo Gov )Manager"
-    check "$contract.GROUP_ACTION_EXECUTOR_ADDRESS()" "$GROUP_ACTION_EXECUTOR" \
-        "$(call "$action_manager" 'GROUP_ACTION_EXECUTOR_ADDRESS()(address)')"
     check "$contract.RECENT_ROUNDS()" "$GROUP_CHAT_ACTION_RECENT_ROUNDS" \
         "$(call "$action_manager" 'RECENT_ROUNDS()(uint256)')"
     check "$contract.SUBMIT_ADDRESS()" "$SUBMIT" \
@@ -299,7 +297,7 @@ current_phase="$(call "$PHASE" 'currentPhase()(uint256)')"
 check_gt "Phase.currentPhase()" "0" "$current_phase"
 check "Phase.ORIGIN_PHASE_BLOCKS()" "$PHASE_ORIGIN_PHASE_BLOCKS" "$(call "$PHASE" 'ORIGIN_PHASE_BLOCKS()(uint256)')"
 check "Phase.TARGET_SECONDS()" "$PHASE_TARGET_SECONDS" "$(call "$PHASE" 'TARGET_SECONDS()(uint256)')"
-check "GroupChat.currentRound()" "$current_phase" "$(call "$GROUP_CHAT" 'currentRound()(uint256)')"
+check "GroupChat.currentPhase()" "$current_phase" "$(call "$GROUP_CHAT" 'currentPhase()(uint256)')"
 
 # ------------------------------------------------------------------------------------------------
 # 4b. exported metadata is data the frontend trusts: it must describe THIS chain
