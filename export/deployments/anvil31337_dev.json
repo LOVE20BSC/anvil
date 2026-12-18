@@ -343,7 +343,7 @@
         "kind": "commit"
       },
       "anvil": {
-        "commit": "072355dbff77fb62ad208bdca6b1740f04a90bd1",
+        "commit": "13c2e83ced5743f5d385b30e8ca2cbe45d0090ef",
         "kind": "commit"
       },
       "core": {
@@ -363,7 +363,7 @@
         "kind": "commit"
       },
       "periphery": {
-        "commit": "2e0a3e1406fe53e0a81b88c37ca86af667daa4d6",
+        "commit": "bf8bb608fa6db527b1931d1dee3b7c2cbbccb089",
         "kind": "commit"
       },
       "tools": {
