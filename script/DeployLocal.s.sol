@@ -32,7 +32,7 @@ import {GroupMember} from "group-chat/src/GroupMember.sol";
 import {AdminBanSource} from "group-chat/src/sources/ban/AdminBanSource.sol";
 import {GovVotedBanSource} from "group-chat/src/sources/ban/GovVotedBanSource.sol";
 import {GroupJoinScopeSource} from "group-chat/src/sources/scope/GroupJoinScopeSource.sol";
-import {GroupMemberScope} from "group-chat/src/sources/scope/GroupMemberScope.sol";
+import {GroupMemberScopeSource} from "group-chat/src/sources/scope/GroupMemberScopeSource.sol";
 import {GroupActionGovManager} from "group-chat/src/managers/GroupActionGovManager.sol";
 import {GroupActionMainManager} from "group-chat/src/managers/GroupActionMainManager.sol";
 import {TokenGovManager} from "group-chat/src/managers/TokenGovManager.sol";
@@ -44,7 +44,7 @@ import {IGroupMember} from "@group-chat/interfaces/IGroupMember.sol";
 import {IAdminBanSource} from "@group-chat/interfaces/sources/ban/IAdminBanSource.sol";
 import {IGovVotedBanSource} from "@group-chat/interfaces/sources/ban/IGovVotedBanSource.sol";
 import {IGroupJoinScopeSource} from "@group-chat/interfaces/sources/scope/IGroupJoinScopeSource.sol";
-import {IGroupMemberScope} from "@group-chat/interfaces/sources/scope/IGroupMemberScope.sol";
+import {IGroupMemberScopeSource} from "@group-chat/interfaces/sources/scope/IGroupMemberScopeSource.sol";
 import {IGroupActionChatManager} from "@group-chat/interfaces/managers/IGroupActionChatManager.sol";
 import {IManagerBase} from "@group-chat/interfaces/managers/IManagerBase.sol";
 
@@ -296,8 +296,8 @@ contract DeployLocal is DeployCore {
         console2.log("GovVotedBanSource ", deployed.govVotedBanSource);
         deployed.groupMember = address(new GroupMember(deployed.groupAdmin));
         console2.log("GroupMember       ", deployed.groupMember);
-        deployed.groupMemberScope = address(new GroupMemberScope(deployed.groupMember));
-        console2.log("GroupMemberScope  ", deployed.groupMemberScope);
+        deployed.groupMemberScope = address(new GroupMemberScopeSource(deployed.groupMember));
+        console2.log("GroupMemberScopeSource", deployed.groupMemberScope);
         deployed.groupJoinScopeSource =
             address(new GroupJoinScopeSource(deployed.groupMember, deployed.groupActionExecutor));
         console2.log("GroupJoinScopeSrc ", deployed.groupJoinScopeSource);
@@ -635,8 +635,8 @@ contract DeployLocal is DeployCore {
         );
         require(IGroupMember(deployed.groupMember).GROUP_ADDRESS() == deployed.memberNFT, "GroupMember.GROUP mismatch");
         require(
-            IGroupMemberScope(deployed.groupMemberScope).GROUP_MEMBER_ADDRESS() == deployed.groupMember,
-            "GroupMemberScope.GROUP_MEMBER mismatch"
+            IGroupMemberScopeSource(deployed.groupMemberScope).GROUP_MEMBER_ADDRESS() == deployed.groupMember,
+            "GroupMemberScopeSource.GROUP_MEMBER mismatch"
         );
         require(
             IGroupJoinScopeSource(deployed.groupJoinScopeSource).GROUP_MEMBER_ADDRESS() == deployed.groupMember,

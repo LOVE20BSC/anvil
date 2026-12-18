@@ -98,7 +98,7 @@ GroupChatBanList
 AdminBanSource
 GovVotedBanSource
 GroupMember
-GroupMemberScope
+GroupMemberScopeSource
 GroupJoinScopeSource
 TokenMainManager
 TokenGovManager

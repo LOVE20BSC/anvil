@@ -21,15 +21,15 @@
   "repos": {
     "core": {
       "url": "https://github.com/LOVE20BSC/core.git",
-      "sha": "bcce92f957d8bf0bde4bf2c5801dee25644d332f"
+      "sha": "9bd2bb1d93de8521efa5d82611c8a4cbfcd114d2"
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "8ab683b962510aaeec89cc3e4a9fa05c82929e68"
+      "sha": "6663093d39ff0329db0793974c305d8f18ecb217"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",
-      "sha": "a1733b0f618a82829f93e4d53bde38cfa7f28b52"
+      "sha": "31a20bade67f8df6c4bad48a4f95f2dc2089140e"
     },
     "libs": {
       "url": "https://github.com/LOVE20BSC/libs.git",
@@ -41,7 +41,7 @@
     },
     "periphery": {
       "url": "https://github.com/LOVE20BSC/periphery.git",
-      "sha": "a3e98fbaca3b2e075c79704045987837d25e09a6"
+      "sha": "2e0a3e1406fe53e0a81b88c37ca86af667daa4d6"
     },
     "tools": {
       "url": "https://github.com/LOVE20BSC/tools.git",

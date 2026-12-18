@@ -204,6 +204,8 @@ check "LOVE20Token.symbol()" "$TOKEN_SYMBOL" "$(call "$TOKEN" 'symbol()(string)'
 check "LOVE20Token.name()" "$TOKEN_NAME" "$(call "$TOKEN" 'name()(string)' | tr -d '\"')"
 check "LOVE20Token.MAX_SUPPLY()" "$MAX_SUPPLY" "$(call "$TOKEN" 'MAX_SUPPLY()(uint256)')"
 check "Launch.FIRST_TOKEN_ADDRESS()" "$TOKEN" "$(call "$LAUNCH" 'FIRST_TOKEN_ADDRESS()(address)')"
+check "Launch.distributorByTokenAddress(LOVE20_TOKEN_ADDRESS)" "$DISTRIBUTOR" \
+    "$(call "$LAUNCH" 'distributorByTokenAddress(address)(address)' "$TOKEN")"
 check "Launch.MINT_ADDRESS()" "$MINT" "$(call "$LAUNCH" 'MINT_ADDRESS()(address)')"
 check "Launch.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" "$(call "$LAUNCH" 'MEMBER_NFT_ADDRESS()(address)')"
 check "Launch.ROOT_PARENT_TOKEN_ADDRESS()" "$WETH" "$(call "$LAUNCH" 'ROOT_PARENT_TOKEN_ADDRESS()(address)')"

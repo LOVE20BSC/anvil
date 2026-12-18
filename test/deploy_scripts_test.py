@@ -127,7 +127,7 @@ EXPECTED_CONTRACTS = {
     "AdminBanSource": ("ADMIN_BAN_SOURCE_ADDRESS", "group-chat"),
     "GovVotedBanSource": ("GOV_VOTED_BAN_SOURCE_ADDRESS", "group-chat"),
     "GroupMember": ("GROUP_MEMBER_ADDRESS", "group-chat"),
-    "GroupMemberScope": ("GROUP_MEMBER_SCOPE_ADDRESS", "group-chat"),
+    "GroupMemberScopeSource": ("GROUP_MEMBER_SCOPE_ADDRESS", "group-chat"),
     "GroupJoinScopeSource": ("GROUP_JOIN_SCOPE_SOURCE_ADDRESS", "group-chat"),
     "TokenMainManager": ("TOKEN_MAIN_MANAGER_ADDRESS", "group-chat"),
     "TokenGovManager": ("TOKEN_GOV_MANAGER_ADDRESS", "group-chat"),
@@ -792,7 +792,9 @@ exit 9
             },
             text=True,
             capture_output=True,
-            timeout=10,
+            # The SIGTERM-ignoring stop case waits its full 5 seconds, polling `ps` and
+            # `shasum` on every 0.1s step; leave headroom for that loop on a busy machine.
+            timeout=30,
         )
 
     def _run_owner_case(
