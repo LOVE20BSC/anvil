@@ -769,6 +769,7 @@ exit 9
         ps_state: str = "S",
         ps_term_exit: bool = False,
         term_marker: Optional[Path] = None,
+        timeout: int = 10,
     ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["bash", str(root / "script" / "local.sh"), command],
@@ -792,9 +793,7 @@ exit 9
             },
             text=True,
             capture_output=True,
-            # The SIGTERM-ignoring stop case waits its full 5 seconds, polling `ps` and
-            # `shasum` on every 0.1s step; leave headroom for that loop on a busy machine.
-            timeout=30,
+            timeout=timeout,
         )
 
     def _run_owner_case(
@@ -1114,6 +1113,9 @@ exit 9
                     observed_start="Wed Dec  2 02:00:00 2026",
                     capture_ps_pid=captured_pid,
                     term_marker=term_marker,
+                    # The SIGTERM-ignoring startup polls for its full 5 seconds; allow
+                    # headroom for that loop on a busy machine.
+                    timeout=30,
                 )
                 output = result.stdout + result.stderr
                 self.assertNotEqual(result.returncode, 0, output)
@@ -1157,6 +1159,9 @@ exit 9
                     fail_start_identity=True,
                     capture_ps_pid=captured_pid,
                     term_marker=term_marker,
+                    # The SIGTERM-ignoring startup polls for its full 5 seconds; allow
+                    # headroom for that loop on a busy machine.
+                    timeout=30,
                 )
                 output = result.stdout + result.stderr
                 self.assertNotEqual(result.returncode, 0, output)

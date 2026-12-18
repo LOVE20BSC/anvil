@@ -41,7 +41,7 @@
     },
     "periphery": {
       "url": "https://github.com/LOVE20BSC/periphery.git",
-      "sha": "2e0a3e1406fe53e0a81b88c37ca86af667daa4d6"
+      "sha": "bf8bb608fa6db527b1931d1dee3b7c2cbbccb089"
     },
     "tools": {
       "url": "https://github.com/LOVE20BSC/tools.git",
