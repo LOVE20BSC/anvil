@@ -271,7 +271,7 @@ periphery/ tools/                     （无 @ 前缀：LOVE20Hub 与 BatchTrans
 
 ### 固定兄弟仓库（可选：`make bootstrap PINNED=1`）
 
-默认构建使用当前检出的兄弟仓库。使用固定模式时，则从 `siblings.lock` 中七个提交对应的只读 Git worktree 构建。[部署历史](https://github.com/LOVE20BSC/matt-gov/blob/main/.scratch/interface-diff/anvil-phase-only-addresses.md)
+默认使用当前检出的兄弟仓库。使用固定模式时，从 [siblings.lock](siblings.lock) 指定的七个提交创建只读 Git 工作树，按这些版本构建。
 
 ```bash
 make pin                                     # 按 siblings.lock 中的提交创建 .siblings-pinned/<repo>
@@ -328,7 +328,7 @@ make stop PORT=8580
 * `claimableFromRound` 是绝对协议阶段，由 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` 配置（必须 >= 部署时当前阶段）。此配置在第 1 阶段部署、值为 2，因此从**第 2 阶段**开始开放铸造。`script/local.sh seed` 会挖出中间区块（只在 Anvil 中进行，且发生于部署广播后，因此不改变导出地址和区块高度），`SeedFlow` 会在空投铸造前再次断言轮次。
 * 铸造接口：`claim(tokenAddress, share, proof)`。分发器将代币发送给 `msg.sender`，没有账户地址参数。`claimableAmount(tokenAddress, claimer, share, proof)` 报价预计铸造量，`isClaimed(tokenAddress, claimer)` / `claimedAmount(tokenAddress, claimer)` 查询过往铸造记录，`airdropInfo(tokenAddress)` 则通过一个结构体返回该代币的完整状态，包括 Merkle Root、铸造轮次、已铸造/剩余份额与数量，以及快照 URI。
 * 铸造数量等于分发器当前余额乘以账户份额，再除以代币剩余份额，结果向下取整。
-* 使用该分发器发射子币时，选择 `Callback` 并传入 Merkle Root 和起始可领取轮。[Core 集成规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/09-airdrop-distributor.md)
+* 使用该分发器发射子币时，选择 `Callback` 并传入 Merkle Root 和起始可领取轮。[Core 集成规格](https://love20bsc.github.io/core/specs/09-airdrop-distributor.html)
 * 空投夹具（`fixtures/airdrop/anvil31337_dev.json`）由 `script/gen_airdrop_fixture.py` 生成：叶节点使用双重哈希 `keccak(keccak(abi.encode(account, share)))`，内部节点按排序后的节点对计算，未配对的末尾节点直接晋升；写入前会重新验证每条证明。数值以十进制**字符串**输出（1e18 不能安全地表示为 JavaScript 数字）。
 * `DeployLocal` 的部署前检查会将夹具 Merkle Root 和 totalShare 与参数比对，并要求 totalShare 等于 `1e18`。读取已存在文件时，它不会重复执行 Core 的完整快照检查，例如验证证明、accountCount、重复地址和各条份额之和；创建夹具时，本地生成器会验证证明，并拒绝重复地址和无效份额分配。
 * 夹具使用供测试用的合成来源信息。铸造资格验证以 Merkle Root 为准。
