@@ -21,31 +21,31 @@
   "repos": {
     "core": {
       "url": "https://github.com/LOVE20BSC/core.git",
-      "sha": "9bd2bb1d93de8521efa5d82611c8a4cbfcd114d2"
+      "sha": "d4bcf9cda90221ec21c7cf1c8db348db1e90d711"
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "14d35c034469d936a4a90c6b64cde3e8942430ab"
+      "sha": "3838484ca4d34fc6b79bb06b7859798bb11f465e"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",
-      "sha": "316be105a22606b57dd7e026711c42511fa2ba44"
+      "sha": "2e2d955161f2edae1c3d09d07af3d99d8d83c9c6"
     },
     "libs": {
       "url": "https://github.com/LOVE20BSC/libs.git",
-      "sha": "0651ece99e20f80f167ef3de79ceab3ae0db9147"
+      "sha": "86d9b8188005c98543c926ba9fa2e62a5cbd26a0"
     },
     "dex": {
       "url": "https://github.com/LOVE20BSC/dex.git",
-      "sha": "9d9c43d702157dce89cb74cca717b9c719e1f6cd"
+      "sha": "0c6ce776018afa4c517aee619604ff9c302795ad"
     },
     "periphery": {
       "url": "https://github.com/LOVE20BSC/periphery.git",
-      "sha": "bf8bb608fa6db527b1931d1dee3b7c2cbbccb089"
+      "sha": "8f8915f8f0fa66d2c4cec0d5e6153e7531edf529"
     },
     "tools": {
       "url": "https://github.com/LOVE20BSC/tools.git",
-      "sha": "afd9eaa1e8abbd499e825e492b70ee48fbc7a5ae"
+      "sha": "048f221368bfd202bf8233074b0d27cdfb0ea28c"
     }
   }
 }
