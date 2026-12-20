@@ -315,7 +315,7 @@
       "GroupChat": "6e5c7cfa85e5fe8dbc19c459ccc6f0c1d6b26dcf7d050fd45d3174bcda0e7f44",
       "GroupManager": "f02d604dbf646be21108514d5c6e1ecbe069d7aefc246be9914cda4255207c08",
       "GroupMemberRelation": "725c835107c8989625d48d999107898304283460491e5be06c5c2dccd54ace50",
-      "GroupServiceExecutor": "5f0b96004e543efaba63faed12eccc36cb54c011982913d31e2b21638a71f860",
+      "GroupServiceExecutor": "4626c8e85d144381ea41cfed1322461874511abeff4e249671f7053d7ce1e6d5",
       "LOVE20Hub": "9e84337cd1538b418613be9a8374aa14ef5cf00eccd28cf9006081f17b640243",
       "LOVE20Token": "1088d5389d3785ae27a6d51c530fce4e9e19b8b9944bd3fd041c4716121b08a1",
       "Launch": "5eea5d502fb07b7d09d4f51ffc50f617a4801ae0d6450711dbd9c54de6dcfd87",
@@ -324,7 +324,7 @@
       "Mint": "c13ba00630c95e9726b7ed9a7653ad4217850a67d7405830297a8d5837d58efe",
       "Multicall3": "f938fdf7ce4ebef55d7cb160b3b20cf3215937af1fb551f5ded35fc39b31377a",
       "Phase": "16fb051e2fad56a1ccf2676afb6ece5b30892fba14df24920857d14dd7e2b377",
-      "Stake": "3a7f9c7d6bf68cb7a5773c26b379db9d3a158fd1f4eb65c58a6e6b9900a3241b",
+      "Stake": "eb43171a66e980b306f04ac76e0a43bf0687c2fd6b790b2892312cc9c4cd3d62",
       "Submit": "af4744ce38dd2676772d4c1d3de3fb80abddfc7ca3c7b6812ee659758faaf42f",
       "UniswapV2Factory": "a9717b5e2fa0e2a49378866215b490b24bdbe3fb932df35088f10e0be0b10f02",
       "UniswapV2Pair": "126156019b12f1328d6aade267b9b2288d7625c14c03efd6cfb7357bd9067fc5",
@@ -339,15 +339,15 @@
     },
     "repos": {
       "action": {
-        "commit": "3838484ca4d34fc6b79bb06b7859798bb11f465e",
+        "commit": "b5bac01ab7719633d36f2beb3f97989b50dcfe99",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "8690779c83fa8309c5b33097adc62e4531442610",
+        "commit": "7f5d2dd17ff3e255d4c9872f475ec273f3f9fc8b",
         "kind": "commit"
       },
       "core": {
-        "commit": "d4bcf9cda90221ec21c7cf1c8db348db1e90d711",
+        "commit": "ea72013477dc6acbcb9ef7a163d2ac0764494d91",
         "kind": "commit"
       },
       "dex": {
