@@ -59,7 +59,7 @@ make bootstrap HOST=0.0.0.0     # 绑定所有网络接口
 | 5 | 全新链检查 | `make fresh` | 要求部署者 nonce 为 0 且没有 Multicall3（bootstrap 也要求区块为 0）；若链已使用则明确失败 |
 | 6 | Multicall3 | `make multicall3` | 使用上游预签名交易部署到固定地址 `0xcA11bde05977b3631167028862bE2a173976CA11` |
 | 7 | 链接库 | `make libraries` | 所选 Action 源码依赖的库及其地址簿 |
-| 8 | 部署 | `make deploy` | WETH、Uniswap V2、八步 Core 部署、五个 Action 合约、十二个 Group Chat 合约，最后部署 BatchTransfer 和 LOVE20Hub |
+| 8 | 部署 | `make deploy` | WETH、Uniswap V2、八步 Core 部署、六个 Action 合约、十二个 Group Chat 合约，最后部署 BatchTransfer 和 LOVE20Hub |
 | 9 | 写入初始数据 | `make seed` | 推进至创世空投开放轮次、执行空投铸造、创建 5 个成员身份 NFT、写入流动性质押和治理质押，并补充 ETH |
 | 10 | 导出 | `make export` | 重新检查 nonce 顺序后，为所选端口导出部署 JSON、ABI 和快照 |
 | 11 | 验证 | `make verify` | 执行链上 `cast` 断言，并将运行时字节码 Keccak-256 指纹写入本地忽略文件 `$EXPORT_DIR/VERIFIED.md`；失败时返回非零状态 |
@@ -88,9 +88,9 @@ Vote
 Mint
 LpExecutor
 GroupManager
-GroupMemberRelation
-GroupActionExecutor             （mint、GroupManager、GroupMemberRelation）；链接 GroupActionJoin、
-                                GroupActionManager, GroupActionVerify, GroupActionRewards
+GroupJoin                       绑定 GroupManager，链接 GroupJoinStorage
+  └─ GroupMemberRelation        由 GroupJoin 在构造时创建，双向绑定
+GroupActionExecutor             绑定 Mint、GroupJoin，链接 GroupActionVerify、GroupActionRewards
 GroupServiceExecutor            链接 GroupServiceMemberRewards、GroupServicePartners
 GroupAdmin
 GroupChat
@@ -108,7 +108,7 @@ BatchTransfer                   ← DeployLocal 追加的 periphery/tools 部署
 LOVE20Hub(Stake)
 ```
 
-**`BatchTransfer` 和 `LOVE20Hub` 特意追加在部署顺序的末尾。** 本仓库的所有地址都是普通 `CREATE(deployer, nonce)` 的结果，因此在前面插入模块会递移之后所有合约的 nonce，并悄然改变已提交的地址簿（`MemberNFT`、`Stake`、`Vote`、`Mint`、各 Executor 和 Group Chat 合约等）。所以这两个兄弟仓库的模块放在整套协议之后、`_writeAddresses` 之前，以保持之前所有地址不变。`BatchTransfer`（tools）没有构造参数，也不依赖协议；`LOVE20Hub`（periphery）只接收 `STAKE_ADDRESS`，并从 `Stake` 派生 router、factory、launch、memberNFT、wrapped-native 和 DEX 费率配置。没有后续模块消费这两个地址，因此只能把它们放在末尾。
+**`BatchTransfer` 和 `LOVE20Hub` 特意追加在部署顺序的末尾。** 同一部署者通过 `CREATE` 创建的合约地址取决于其 nonce。插入一笔部署交易会改变该账户后续创建的合约地址，因此这两个模块放在整套协议之后、`_writeAddresses` 之前。`BatchTransfer`（tools）没有构造参数，也不依赖协议。`LOVE20Hub`（periphery）只接收 `STAKE_ADDRESS`，并从 `Stake` 派生 router、factory、launch、memberNFT、wrapped-native 和 DEX 费率配置。
 
 `DeployCore._deployContracts` 在 `Phase` 和 `Launch` 之间部署 `AirdropDistributor`。`DeployLocal` 在 `CoreConfig` 中传入创世 Merkle Root、起始可领取轮和快照 URI，并从 Core 部署结果读取分发器地址。`LOVE20Token` 构造函数将全部 `LAUNCH_AMOUNT` 铸给该分发器。
 
@@ -137,7 +137,7 @@ Python 回归测试会检查 `export/` 中的地址键。导出文件包含最�
 ```text
 export/
 ├── deployments/anvil31337_dev.json    前端地址簿
-├── abis/<Contract>.json               从本次部署产物导出的 24 个 ABI 数组
+├── abis/<Contract>.json               从本次部署产物导出的 25 个 ABI 数组
 ├── airdrop/anvil31337_dev.json        含证明的快照（fixtures/airdrop/… 的副本）
 └── VERIFIED.md                        本地生成的单次验证报告（Git 忽略）
 ```
@@ -153,7 +153,7 @@ export/
   "deployBlock": 37,
   "contracts": { "Launch": { "address": "0x…", "blockNumber": 24, "group": "core" }, … },
   "addresses": { "LAUNCH_ADDRESS": "0x…", … },      // 与 params 文件使用相同的键
-  "libraries": { "GroupActionJoin": "0x…", … },
+  "libraries": { "GroupJoinStorage": "0x…", … },
   "provenance": { "version": 1, "repos": { … }, "abiSha256": { … }, "dexArtifactSha256": { … } },
   "uniswapV2": { "factory": "0x…", "router02": "0x…", "weth": "0x…", "pair": "0x…", "feeTo": "0x0000000000000000000000000000000000000000", "pairInitCodeHash": "0x96e8…" },
   "airdropDistributor": {
@@ -176,7 +176,7 @@ export/
 `deployer`、`params.*` 和 `uniswapV2.feeTo` 都是实际数据，不是运行 `make export` 时 shell 环境的回显：`export.py` 从部署广播回执中读取部署者（如果设置了 `DEPLOYER_ADDRESS`，还会断言两者一致），使用 `make deploy` 记录的公开配置，并通过运行中的节点调用工厂的 `feeTo()` 和 `feeToSetter()`。若 `feeTo` 非零，导出会保留该值并发出警告；此配置中的 `feeToSetter = address(0)` 锁定使其保持为零，`make verify` 会同时断言链上值和导出值。缺少输入时导出会失败，不会写入 `""` / `0` 占位值。即使通过一次性的 `PORT=` 覆盖在其他端口启动了链，`rpcUrl` 仍使用 `network.params` 中该配置文件的规范端点（`http://127.0.0.1:8545`，即全新 `make bootstrap` 使用的地址）。
 
 导出的 ABI 包含：`MemberNFT`、`LOVE20Token`、`Launch`、`Stake`、`Submit`、`Vote`、`Mint`、`Phase`、
-`AirdropDistributor`、`LpExecutor`、`GroupManager`、`GroupMemberRelation`、
+`AirdropDistributor`、`LpExecutor`、`GroupManager`、`GroupMemberRelation`、`GroupJoin`、
 `GroupActionExecutor`、`GroupServiceExecutor`、`GroupChat`、`UniswapV2Router02`、
 `UniswapV2Factory`、`UniswapV2Pair`、`Multicall3`，以及 `WETH9`（界面需要
 `deposit()` / `withdraw()`）、`GroupActionMainManager`、`GroupActionGovManager`、`BatchTransfer`（tools）和 `LOVE20Hub`（periphery）。
@@ -215,8 +215,6 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 
 | 项目 | 方式 | 验证运行结果 |
 |---|---|---|
-| 项目 | 方式 | 验证运行结果 |
-|---|---|---|
 | ETH | 账户 #0 为每个初始账户补足至 `SEED_ETH_PER_ACCOUNT`（100 ETH）；流动性成员的目标余额为 `SEED_ETH_PER_ACCOUNT + SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT`（100 ETH，用于包装后质押）`+ SEED_GAS_ALLOWANCE`（签署交易所需的 0.2 ETH），即 200.2 ETH。`SEED_ETH_PER_ACCOUNT` 指初始数据写入后必须保留的余额，而非转出的金额 | 5 个账户余额均 ≥ 100 ETH（Anvil 已为其注入 ETH，因此通常无需补充） |
 | 领取轮次 | `script/local.sh` 在写入初始数据前挖到 `claimableFromRound`（= 绝对配置 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` = **2**）；`SeedFlow` 会再次断言轮次 | bootstrap 结束于**第 2 阶段**（区块 121），而非第 1 阶段 |
 | 空投铸造 | 前 `SEED_MEMBER_COUNT`（5）个账户各自使用自己的密钥调用 `AirdropDistributor.claim(token, share, proof)`（`msg.sender` 即领取账户） | 铸造 5 × 1e26 枚代币；账户 5–9 保留未铸状态，供**空投界面**测试 |
@@ -234,11 +232,11 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 
 ## 7. 链接库
 
-`make libraries` 在未设置库地址的情况下编译所选 Action 源码，并从两个 Executor 产物读取链接引用。由此生成的库集合用于确定导出文件中的链接库。`DeployLibraries.s.sol` 会创建各个所需库，并将其地址写入所选端口导出目录中的 `libraries.json`。
+`make libraries` 在未设置库地址的情况下编译所选 Action 源码，并从 `GroupJoin` 和两个 Executor 的产物读取链接引用。由此生成的库集合用于确定导出文件中的链接库。`DeployLibraries.s.sol` 会创建各个所需库，并将其地址写入所选端口导出目录中的 `libraries.json`。
 
 `make deploy` 会检查所选源码和链 ID 所需的库名称，并在编译 `DeployLocal.s.sol` 时通过 `FOUNDRY_LIBRARIES` 传入这些库地址。独立运行 `make deploy` 前也会执行未链接构建，因为此前的部署可能已经把链接后的产物写入该端口的 Foundry 输出。`make export` 会将已部署的库加入地址簿。`make verify` 会读取每个导出合约和库的运行时字节码，并将其大小和 Keccak-256 指纹记录在所选 `$EXPORT_DIR/VERIFIED.md` 中。若代码为空、格式非规范或摘要无效，验证会失败。该指纹用于标识链上实际部署的字节，不会自动与本地构建产物比较。
 
-部署脚本测试套件（`test/deploy_scripts_test.py`）会从 `out/` 中 Executor 产物的 `linkReferences` 固定同一组库，因此只适用于**未链接**的产物。部署会用已链接产物覆盖 `out/`，其中的 `linkReferences` 为空，此时测试套件会误报六个库都未链接。这就是 `make test` 总是先重新生成未链接产物的原因：
+部署脚本测试套件（`test/deploy_scripts_test.py`）会从 `out/` 中 `GroupJoin` 和两个 Executor 产物的 `linkReferences` 固定同一组库，因此只适用于**未链接**的产物。部署会用已链接产物覆盖 `out/`，其中的 `linkReferences` 为空，此时测试套件会误报五个库都未链接。这就是 `make test` 总是先重新生成未链接产物的原因：
 
 ```bash
 make test   # forge build --force --deny warnings（不链接库），然后运行 python3 test/deploy_scripts_test.py
@@ -340,7 +338,7 @@ make stop PORT=8580
 
 `make verify`（`script/verify.sh`）独立于部署脚本运行：所有观测值都通过 `cast` 调用运行中的节点读取，任何一项失败都会返回非零状态。每次运行会将单次报告生成到所选 `$EXPORT_DIR/VERIFIED.md`。默认路径为 `export/VERIFIED.md`，Git 忽略此文件。
 
-验证会检查全部 39 个导出合约条目（33 个协议合约及六个链接库）是否具有运行时代码，并记录 Keccak-256 指纹；随后核对 Router、Factory、Token、Stake、Executor、群聊和空投合约的地址绑定，以及部署 JSON 中的配置值是否与链上一致。初始数据检查覆盖成员身份、代币与 LP 余额、交易对储备、空投快照与份额、领取轮次、创世快照 URI、初始账户 ETH 余额和 `Multicall3.getBlockNumber()`。具体断言以 [`script/verify.sh`](script/verify.sh) 为准。指纹用于识别实际部署字节，不会自动与本地构建产物比较。
+验证会检查全部 39 个导出合约条目（34 个协议合约及五个链接库）是否具有运行时代码，并记录 Keccak-256 指纹；随后核对 Router、Factory、Token、Stake、Executor、群聊和空投合约的地址绑定，以及部署 JSON 中的配置值是否与链上一致。初始数据检查覆盖成员身份、代币与 LP 余额、交易对储备、空投快照与份额、领取轮次、创世快照 URI、初始账户 ETH 余额和 `Multicall3.getBlockNumber()`。具体断言以 [`script/verify.sh`](script/verify.sh) 为准。指纹用于识别实际部署字节，不会自动与本地构建产物比较。
 
 > 验证报告记录当前运行的端口、复现模式、区块高度和观测结果，并写入本地忽略文件 `$EXPORT_DIR/VERIFIED.md`。已提交的 `export/deployments/anvil31337_dev.json` 保留该配置的规范 `rpcUrl`（`http://127.0.0.1:8545`）。在全新链上使用相同源码和配置，可以复现相同地址和部署区块高度。
 >
@@ -393,9 +391,9 @@ sha256sum /tmp/anvil-1.json export/deployments/anvil31337_dev.json   # 两个摘
 
 1. **没有从真实销毁记录生成的快照。** 本地链没有部署 `Burn`，因此空投快照使用合成数据（10 个 Anvil 账户、均分份额、非零的虚构来源信息）。快照结构和哈希与规范生成器完全一致，所以空投铸造界面仍可进行真实链上测试。
 2. **旧导出需要重新部署，才能提供创世快照 URI。** URI 现在是构造参数，已有 URI 为空的合约不能更新。匹配的前端内置快照仍可使用。新导出也包含供前端同步使用的公开 `coreParams`。
-3. **地址确定性只适用于全新链。** 所有地址都由 Anvil 账户 #0 使用普通 `CREATE` 生成。`make bootstrap` 会断言链全新（区块 0、nonce 0、没有 Multicall3），并拒绝复用链，因此干净部署可以复现。手动在已使用的链上重新运行 `make deploy` 会产生新地址；`export.py` 会拒绝导出此类部署，前端也只通过 `pnpm sync:anvil` 消费导出。
+3. **地址确定性只适用于全新链。** 主合约按 Anvil 账户 #0 的部署顺序创建。GroupMemberRelation 由 GroupJoin 创建，两者的部署区块相同。`make bootstrap` 会断言链全新（区块 0、nonce 0、没有 Multicall3），并拒绝复用链，因此干净部署可以复现。手动在已使用的链上重新运行 `make deploy` 会产生新地址，`export.py` 会拒绝导出此类部署，前端也只通过 `pnpm sync:anvil` 消费导出。
 4. **每次部署的 `make seed` 只能运行一次。** 在同一部署上运行两次，会因“夹具条目不可铸造”（首次运行已消耗份额）或 MemberNFT 名称重复而回滚。需要新初始数据时，重新运行 `make deploy && make seed` 部署一套新合约。
-5. **阶段时长按区块计算。** 当 `--block-time 1` 时，`PHASE_ORIGIN_PHASE_BLOCKS=120` 表示每阶段 2 分钟、每轮约 8 分钟。这不是自然时间，链停止出块时阶段也会停止推进。
+5. **阶段时长按区块计算。** Core 治理轮编号与阶段编号相同。初始 `PHASE_ORIGIN_PHASE_BLOCKS=120`、每秒出一块时，每阶段约 2 分钟。校准可改变后续阶段长度，实际边界以链上记录为准。链停止出块时阶段也停止推进。[Phase 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md)
 6. **没有 BSC 配置。** 本仓库目前只有 `anvil31337_dev`；兄弟仓库也没有 BSC 部署参数（`compatibility/` 只有 fork 配置）。
 7. **必须先构建 dex。** 上游将 `dex/build/` 加入 gitignore；本仓库不会代为构建，因为这样会写入 `dex/`。
 
@@ -457,4 +455,4 @@ anvil/
 
 ## 15. 致谢
 
-协议源码来自兄弟仓库（`core`、`action`、`group-chat`、`libs`、`dex`），以只读方式编译，不会修改。空投使用 Core 的 `AirdropDistributor`（快照格式沿用 `LOVE20TKM/burn`）。Multicall3 部署交易由 `mds1/multicall` 上游预签名。UniswapV2 使用 `dex/build` 中的 `Uniswap/v2-core` + `v2-periphery` 产物。
+部署输入来自[兄弟仓库](#8-外部输入与本仓库的边界)。空投使用 Core 的 [AirdropDistributor 与快照](#9-空投core-airdropdistributor)。Multicall3 部署交易由 `mds1/multicall` 上游预签名。UniswapV2 使用 `dex/build` 中的 `Uniswap/v2-core` + `v2-periphery` 产物。

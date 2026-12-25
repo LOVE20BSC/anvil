@@ -4,12 +4,13 @@ pragma solidity =0.8.37;
 import {Script} from "@forge-std/Script.sol";
 import {console2} from "@forge-std/console2.sol";
 
-// Compiling the executors also produces artifacts for the libraries of the selected Action source.
+// vm.getCode resolves the linked libraries in this script’s import graph.
+import {GroupJoin} from "action/src/GroupJoin.sol";
 import {GroupActionExecutor} from "action/src/GroupActionExecutor.sol";
 import {GroupServiceExecutor} from "action/src/GroupServiceExecutor.sol";
 
 /// @title DeployLibraries
-/// @notice Deploys the libraries required by the compiled executors and records their addresses.
+/// @notice Deploys the libraries required by GroupJoin and the executors and records their addresses.
 contract DeployLibraries is Script {
     struct LibraryDeployment {
         string name;

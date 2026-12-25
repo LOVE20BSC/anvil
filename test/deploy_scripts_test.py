@@ -57,8 +57,7 @@ EXPECTED_CALLBACK_SELECTORS = {
 }
 
 EXPECTED_LINKED_LIBRARIES = {
-    "GroupActionJoin",
-    "GroupActionManager",
+    "GroupJoinStorage",
     "GroupActionRewards",
     "GroupActionVerify",
     "GroupServiceMemberRewards",
@@ -83,6 +82,7 @@ EXPECTED_ADDRESS_KEYS = {
     "LP_EXECUTOR_ADDRESS",
     "GROUP_MANAGER_ADDRESS",
     "GROUP_MEMBER_RELATION_ADDRESS",
+    "GROUP_JOIN_ADDRESS",
     "GROUP_ACTION_EXECUTOR_ADDRESS",
     "GROUP_SERVICE_EXECUTOR_ADDRESS",
     "GROUP_ADMIN_ADDRESS",
@@ -119,6 +119,7 @@ EXPECTED_CONTRACTS = {
     "LpExecutor": ("LP_EXECUTOR_ADDRESS", "action"),
     "GroupManager": ("GROUP_MANAGER_ADDRESS", "action"),
     "GroupMemberRelation": ("GROUP_MEMBER_RELATION_ADDRESS", "action"),
+    "GroupJoin": ("GROUP_JOIN_ADDRESS", "action"),
     "GroupActionExecutor": ("GROUP_ACTION_EXECUTOR_ADDRESS", "action"),
     "GroupServiceExecutor": ("GROUP_SERVICE_EXECUTOR_ADDRESS", "action"),
     "GroupAdmin": ("GROUP_ADMIN_ADDRESS", "group-chat"),
@@ -189,18 +190,18 @@ def executor_link_targets(executor: str) -> dict[str, set[str]]:
 
 
 class DeployScriptsTest(unittest.TestCase):
-    def test_deploy_local_writes_the_exact_33_address_keys(self):
+    def test_deploy_local_writes_the_exact_34_address_keys(self):
         source = DEPLOY_SOURCE.read_text()
         actual = set(re.findall(r'vm\.serializeAddress\(out,\s*"([A-Z0-9_]+)"', source))
         self.assertEqual(actual, EXPECTED_ADDRESS_KEYS)
-        self.assertEqual(len(actual), 33)
+        self.assertEqual(len(actual), 34)
 
     def test_export_contract_mapping_is_exact(self):
         module = load_export_module()
         self.assertEqual(module.CONTRACTS, EXPECTED_CONTRACTS)
-        self.assertEqual(len(module.CONTRACTS), 33)
+        self.assertEqual(len(module.CONTRACTS), 34)
         self.assertEqual(set(module.LINKED_LIBRARIES), EXPECTED_LINKED_LIBRARIES)
-        self.assertEqual(len(module.LINKED_LIBRARIES), 6)
+        self.assertEqual(len(module.LINKED_LIBRARIES), 5)
         self.assertEqual(
             {key for key, _ in module.CONTRACTS.values()},
             EXPECTED_ADDRESS_KEYS,
@@ -227,6 +228,10 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertEqual(len({address.lower() for _, address in rows}), 39)
 
         deployment = json.loads(DEPLOYMENT_EXPORT_SOURCE.read_text())
+        self.assertEqual(
+            deployment["contracts"]["GroupMemberRelation"]["blockNumber"],
+            deployment["contracts"]["GroupJoin"]["blockNumber"],
+        )
         for name, address in rows:
             if name in module.CONTRACTS:
                 key = module.CONTRACTS[name][0]
@@ -251,15 +256,17 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertIn("GroupActionGovManager", module.ABI_SOURCES)
         self.assertNotIn("GroupActionChatManager", module.ABI_SOURCES)
         self.assertNotIn("Action" + "Target", module.ABI_SOURCES)
-        self.assertEqual(len(module.ABI_SOURCES), 24)
+        self.assertIn("GroupJoin", module.ABI_SOURCES)
+        self.assertEqual(len(module.ABI_SOURCES), 25)
 
     def test_executor_creation_order_and_constructor_inputs(self):
         source = DEPLOY_SOURCE.read_text()
         required = (
             "new LpExecutor(deployed.mint)",
             "new GroupManager(deployed.mint)",
-            "new GroupMemberRelation(deployed.groupManager)",
-            "new GroupActionExecutor(deployed.mint, deployed.groupManager, deployed.groupMemberRelation)",
+            "new GroupJoin(deployed.groupManager)",
+            "GroupJoin(deployed.groupJoin).GROUP_MEMBER_RELATION_ADDRESS()",
+            "new GroupActionExecutor(deployed.mint, deployed.groupJoin)",
             "new GroupServiceExecutor(deployed.groupActionExecutor)",
         )
         positions = []
@@ -577,11 +584,13 @@ exit 9
         )
 
     def test_final_executor_artifacts_define_the_exported_library_set(self):
+        group_join = executor_link_targets("GroupJoin")
+        self.assertEqual(set(group_join), {"GroupJoinStorage"})
         group_action = executor_link_targets("GroupActionExecutor")
         group_service = executor_link_targets("GroupServiceExecutor")
-        linked_libraries = set(group_action) | set(group_service)
+        linked_libraries = set(group_join) | set(group_action) | set(group_service)
         self.assertEqual(linked_libraries, EXPECTED_LINKED_LIBRARIES)
-        for source_by_contract in (group_action, group_service):
+        for source_by_contract in (group_join, group_action, group_service):
             for sources in source_by_contract.values():
                 self.assertEqual(len(sources), 1)
         library_address_keys = {

@@ -20,6 +20,7 @@ import {LpExecutor} from "action/src/LpExecutor.sol";
 import {GroupActionExecutor} from "action/src/GroupActionExecutor.sol";
 import {GroupServiceExecutor} from "action/src/GroupServiceExecutor.sol";
 import {GroupManager} from "action/src/GroupManager.sol";
+import {GroupJoin} from "action/src/GroupJoin.sol";
 import {GroupMemberRelation} from "action/src/GroupMemberRelation.sol";
 import {IActionExecutor} from "@action/interfaces/IActionExecutor.sol";
 import {IGroupServiceExecutor} from "@action/interfaces/IGroupServiceExecutor.sol";
@@ -109,7 +110,7 @@ interface ILOVE20HubView {
 ///                              distributor and the LOVE20Token constructor mints the whole genesis
 ///                              supply to it), including its CREATE-address prediction for
 ///                              AirdropDistributor/Launch/MemberNFT/Vote/Mint (nonce +1/+2/+3/+6/+7).
-///   F. action                - LpExecutor -> GroupManager -> GroupMemberRelation -> GroupActionExecutor -> GroupServiceExecutor.
+///   F. action                - LpExecutor -> GroupManager -> GroupJoin (creates GroupMemberRelation) -> GroupActionExecutor -> GroupServiceExecutor.
 ///                              GroupActionExecutor and GroupServiceExecutor link to the libraries deployed by
 ///                              DeployLibraries.s.sol (see that file for why it is a separate run).
 ///   G. group-chat            - GroupAdmin -> GroupChat -> ban/scope sources -> 4 managers.
@@ -174,6 +175,7 @@ contract DeployLocal is DeployCore {
         address lpExecutor;
         address groupManager;
         address groupMemberRelation;
+        address groupJoin;
         address groupActionExecutor;
         address groupServiceExecutor;
         address groupAdmin;
@@ -272,11 +274,11 @@ contract DeployLocal is DeployCore {
         console2.log("LpExecutor        ", deployed.lpExecutor);
         deployed.groupManager = address(new GroupManager(deployed.mint));
         console2.log("GroupManager      ", deployed.groupManager);
-        deployed.groupMemberRelation = address(new GroupMemberRelation(deployed.groupManager));
+        deployed.groupJoin = address(new GroupJoin(deployed.groupManager));
+        console2.log("GroupJoin         ", deployed.groupJoin);
+        deployed.groupMemberRelation = GroupJoin(deployed.groupJoin).GROUP_MEMBER_RELATION_ADDRESS();
         console2.log("GroupMemberRelation", deployed.groupMemberRelation);
-        deployed.groupActionExecutor = address(
-            new GroupActionExecutor(deployed.mint, deployed.groupManager, deployed.groupMemberRelation)
-        );
+        deployed.groupActionExecutor = address(new GroupActionExecutor(deployed.mint, deployed.groupJoin));
         console2.log("GroupActionExec   ", deployed.groupActionExecutor);
         deployed.groupServiceExecutor = address(new GroupServiceExecutor(deployed.groupActionExecutor));
         console2.log("GroupServiceExec  ", deployed.groupServiceExecutor);
@@ -556,12 +558,24 @@ contract DeployLocal is DeployCore {
                 == deployed.groupMemberRelation,
             "GroupActionExecutor.GROUP_MEMBER_RELATION mismatch"
         );
+        require(
+            GroupActionExecutor(deployed.groupActionExecutor).GROUP_JOIN_ADDRESS() == deployed.groupJoin,
+            "GroupActionExecutor.GROUP_JOIN mismatch"
+        );
+        GroupJoin groupJoin = GroupJoin(deployed.groupJoin);
+        require(groupJoin.GROUP_MANAGER_ADDRESS() == deployed.groupManager, "GroupJoin.GROUP_MANAGER mismatch");
+        require(groupJoin.GROUP_MEMBER_RELATION_ADDRESS() == deployed.groupMemberRelation, "GroupJoin.RELATION mismatch");
+        require(groupJoin.SUBMIT_ADDRESS() == deployed.submit, "GroupJoin.SUBMIT mismatch");
+        require(groupJoin.MEMBER_NFT_ADDRESS() == deployed.memberNFT, "GroupJoin.MEMBER_NFT mismatch");
+        require(groupJoin.PHASE_ADDRESS() == deployed.phase, "GroupJoin.PHASE mismatch");
+
         GroupManager groupManager = GroupManager(deployed.groupManager);
         require(groupManager.SUBMIT_ADDRESS() == deployed.submit, "GroupManager.SUBMIT mismatch");
         require(groupManager.MEMBER_NFT_ADDRESS() == deployed.memberNFT, "GroupManager.MEMBER_NFT mismatch");
         require(groupManager.PHASE_ADDRESS() == deployed.phase, "GroupManager.PHASE mismatch");
 
         GroupMemberRelation groupMemberRelation = GroupMemberRelation(deployed.groupMemberRelation);
+        require(groupMemberRelation.GROUP_JOIN_ADDRESS() == deployed.groupJoin, "GroupMemberRelation.GROUP_JOIN mismatch");
         require(
             groupMemberRelation.GROUP_MANAGER_ADDRESS() == deployed.groupManager,
             "GroupMemberRelation.GROUP_MANAGER mismatch"
@@ -755,6 +769,7 @@ contract DeployLocal is DeployCore {
         vm.serializeAddress(out, "LP_EXECUTOR_ADDRESS", deployed.lpExecutor);
         vm.serializeAddress(out, "GROUP_MANAGER_ADDRESS", deployed.groupManager);
         vm.serializeAddress(out, "GROUP_MEMBER_RELATION_ADDRESS", deployed.groupMemberRelation);
+        vm.serializeAddress(out, "GROUP_JOIN_ADDRESS", deployed.groupJoin);
         vm.serializeAddress(out, "GROUP_ACTION_EXECUTOR_ADDRESS", deployed.groupActionExecutor);
         vm.serializeAddress(out, "GROUP_SERVICE_EXECUTOR_ADDRESS", deployed.groupServiceExecutor);
         vm.serializeAddress(out, "GROUP_ADMIN_ADDRESS", deployed.groupAdmin);
@@ -787,6 +802,7 @@ contract DeployLocal is DeployCore {
         console2.log("SUBMIT_ADDRESS               ", deployed.submit);
         console2.log("VOTE_ADDRESS                 ", deployed.vote);
         console2.log("MINT_ADDRESS                 ", deployed.mint);
+        console2.log("GROUP_JOIN_ADDRESS", deployed.groupJoin);
         console2.log("GROUP_ACTION_EXECUTOR_ADDRESS", deployed.groupActionExecutor);
         console2.log("GROUP_ACTION_MAIN_MANAGER_ADDR", deployed.groupActionMainManager);
         console2.log("GROUP_ACTION_GOV_MANAGER_ADDR ", deployed.groupActionGovManager);

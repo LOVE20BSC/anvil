@@ -722,7 +722,7 @@ from pathlib import Path
 out = Path(os.environ.get("FOUNDRY_OUT", "out"))
 action_source = f"{sys.argv[1]}/action/"
 targets = {}
-for executor in ("GroupActionExecutor", "GroupServiceExecutor"):
+for executor in ("GroupJoin", "GroupActionExecutor", "GroupServiceExecutor"):
     artifact = out / f"{executor}.sol" / f"{executor}.json"
     references = json.loads(artifact.read_text())["bytecode"]["linkReferences"]
     for source, contracts in sorted(references.items()):
@@ -732,7 +732,7 @@ for executor in ("GroupActionExecutor", "GroupServiceExecutor"):
             if targets.setdefault(name, source) != source:
                 raise SystemExit(f"multiple source units define linked library {name}")
 if not targets:
-    raise SystemExit("executor artifacts contain no unlinked libraries")
+    raise SystemExit("action artifacts contain no unlinked libraries")
 print(",".join(f"{source}:{name}" for name, source in targets.items()))
 PYTHON
 }

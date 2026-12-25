@@ -118,7 +118,7 @@ verify:
 # The deploy-script suite pins the exported library set from the executors' linkReferences, so it
 # must read *unlinked* artifacts. A deployment compiles DeployLocal with FOUNDRY_LIBRARIES and
 # overwrites out/ with linked artifacts, whose linkReferences is empty; the suite would then report
-# that none of the six libraries is linked. Always rebuild unlinked first — no library arguments
+# that none of the five libraries is linked. Always rebuild unlinked first — no library arguments
 # here on purpose — and only then run the suite.
 test:
 	@forge build --force --deny warnings

@@ -21,11 +21,11 @@
   "repos": {
     "core": {
       "url": "https://github.com/LOVE20BSC/core.git",
-      "sha": "d4bcf9cda90221ec21c7cf1c8db348db1e90d711"
+      "sha": "59134344f72af7801e03f70183b7bcba2194cf5b"
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "3838484ca4d34fc6b79bb06b7859798bb11f465e"
+      "sha": "9570e3b81cf515ad0dceb5cd9f39b9a9d79e9398"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",

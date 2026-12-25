@@ -123,6 +123,8 @@ SUBMIT="$(json_addr SUBMIT_ADDRESS)"
 VOTE="$(json_addr VOTE_ADDRESS)"
 MINT="$(json_addr MINT_ADDRESS)"
 LP_EXECUTOR="$(json_addr LP_EXECUTOR_ADDRESS)"
+GROUP_JOIN="$(json_addr GROUP_JOIN_ADDRESS)"
+GROUP_MEMBER_RELATION="$(json_addr GROUP_MEMBER_RELATION_ADDRESS)"
 GROUP_ACTION_EXECUTOR="$(json_addr GROUP_ACTION_EXECUTOR_ADDRESS)"
 GROUP_SERVICE_EXECUTOR="$(json_addr GROUP_SERVICE_EXECUTOR_ADDRESS)"
 GROUP_ADMIN="$(json_addr GROUP_ADMIN_ADDRESS)"
@@ -227,6 +229,17 @@ check "LpExecutor.STAKE_ADDRESS()" "$STAKE" "$(call "$LP_EXECUTOR" 'STAKE_ADDRES
 check "LpExecutor.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" "$(call "$LP_EXECUTOR" 'MEMBER_NFT_ADDRESS()(address)')"
 check "LpExecutor.PHASE_ADDRESS()" "$PHASE" "$(call "$LP_EXECUTOR" 'PHASE_ADDRESS()(address)')"
 check "LpExecutor.PAIR_FACTORY_ADDRESS()" "$FACTORY" "$(call "$LP_EXECUTOR" 'PAIR_FACTORY_ADDRESS()(address)')"
+check "GroupJoin.GROUP_MANAGER_ADDRESS()" "$(json_addr GROUP_MANAGER_ADDRESS)" \
+    "$(call "$GROUP_JOIN" 'GROUP_MANAGER_ADDRESS()(address)')"
+check "GroupMemberRelation.GROUP_JOIN_ADDRESS()" "$GROUP_JOIN" \
+    "$(call "$GROUP_MEMBER_RELATION" 'GROUP_JOIN_ADDRESS()(address)')"
+check "GroupJoin.GROUP_MEMBER_RELATION_ADDRESS()" "$GROUP_MEMBER_RELATION" \
+    "$(call "$GROUP_JOIN" 'GROUP_MEMBER_RELATION_ADDRESS()(address)')"
+check "GroupJoin.SUBMIT_ADDRESS()" "$SUBMIT" "$(call "$GROUP_JOIN" 'SUBMIT_ADDRESS()(address)')"
+check "GroupJoin.MEMBER_NFT_ADDRESS()" "$MEMBER_NFT" "$(call "$GROUP_JOIN" 'MEMBER_NFT_ADDRESS()(address)')"
+check "GroupJoin.PHASE_ADDRESS()" "$PHASE" "$(call "$GROUP_JOIN" 'PHASE_ADDRESS()(address)')"
+check "GroupActionExecutor.GROUP_JOIN_ADDRESS()" "$GROUP_JOIN" \
+    "$(call "$GROUP_ACTION_EXECUTOR" 'GROUP_JOIN_ADDRESS()(address)')"
 check "GroupActionExecutor.MINT_ADDRESS()" "$MINT" \
     "$(call "$GROUP_ACTION_EXECUTOR" 'MINT_ADDRESS()(address)')"
 check "GroupActionExecutor.SUBMIT_ADDRESS()" "$SUBMIT" \
