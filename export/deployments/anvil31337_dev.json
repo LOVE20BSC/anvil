@@ -1,55 +1,55 @@
 {
   "addresses": {
-    "ADMIN_BAN_SOURCE_ADDRESS": "0x4A679253410272dd5232B3Ff7cF5dbB88f295319",
-    "AIRDROP_DISTRIBUTOR_ADDRESS": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
-    "BATCH_TRANSFER_ADDRESS": "0xa82fF9aFd8f496c3d6ac40E2a0F282E47488CFc9",
-    "GOV_VOTED_BAN_SOURCE_ADDRESS": "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
-    "GROUP_ACTION_EXECUTOR_ADDRESS": "0xc6e7DF5E7b4f2A278906862b61205850344D4e7d",
-    "GROUP_ACTION_GOV_MANAGER_ADDRESS": "0x9E545E3C0baAB3E08CdfD552C960A1050f373042",
-    "GROUP_ACTION_JOIN_LIBRARY_ADDRESS": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-    "GROUP_ACTION_MAIN_MANAGER_ADDRESS": "0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB",
-    "GROUP_ACTION_MANAGER_LIBRARY_ADDRESS": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-    "GROUP_ACTION_REWARDS_LIBRARY_ADDRESS": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-    "GROUP_ACTION_VERIFY_LIBRARY_ADDRESS": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-    "GROUP_ADMIN_ADDRESS": "0x4ed7c70F96B99c776995fB64377f0d4aB3B0e1C1",
-    "GROUP_CHAT_ADDRESS": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
-    "GROUP_CHAT_BAN_LIST_ADDRESS": "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f",
-    "GROUP_JOIN_SCOPE_SOURCE_ADDRESS": "0x67d269191c92Caf3cD7723F116c85e6E9bf55933",
-    "GROUP_MANAGER_ADDRESS": "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
-    "GROUP_MEMBER_ADDRESS": "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
-    "GROUP_MEMBER_RELATION_ADDRESS": "0x3Aa5ebB10DC797CAC828524e59A333d0A371443c",
-    "GROUP_MEMBER_SCOPE_ADDRESS": "0xc5a5C42992dECbae36851359345FE25997F5C42d",
-    "GROUP_SERVICE_EXECUTOR_ADDRESS": "0x59b670e9fA9D0A427751Af201D676719a970857b",
-    "GROUP_SERVICE_MEMBER_REWARDS_LIBRARY_ADDRESS": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    "GROUP_SERVICE_PARTNERS_LIBRARY_ADDRESS": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
-    "HUB_ADDRESS": "0x1613beB3B2C4f22Ee086B2b38C1476A3cE7f78E8",
-    "LAUNCH_ADDRESS": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
-    "LOVE20_TOKEN_ADDRESS": "0x8dAF17A20c9DBA35f005b6324F493785D239719d",
-    "LP_EXECUTOR_ADDRESS": "0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE",
-    "MEMBER_NFT_ADDRESS": "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
-    "MINT_ADDRESS": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+    "ADMIN_BAN_SOURCE_ADDRESS": "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f",
+    "AIRDROP_DISTRIBUTOR_ADDRESS": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
+    "BATCH_TRANSFER_ADDRESS": "0x9E545E3C0baAB3E08CdfD552C960A1050f373042",
+    "GOV_VOTED_BAN_SOURCE_ADDRESS": "0x4A679253410272dd5232B3Ff7cF5dbB88f295319",
+    "GROUP_ACTION_EXECUTOR_ADDRESS": "0x3Aa5ebB10DC797CAC828524e59A333d0A371443c",
+    "GROUP_ACTION_GOV_MANAGER_ADDRESS": "0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB",
+    "GROUP_ACTION_MAIN_MANAGER_ADDRESS": "0xc3e53F4d16Ae77Db1c982e75a937B9f60FE63690",
+    "GROUP_ACTION_REWARDS_LIBRARY_ADDRESS": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+    "GROUP_ACTION_VERIFY_LIBRARY_ADDRESS": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+    "GROUP_ADMIN_ADDRESS": "0x59b670e9fA9D0A427751Af201D676719a970857b",
+    "GROUP_CHAT_ADDRESS": "0x4ed7c70F96B99c776995fB64377f0d4aB3B0e1C1",
+    "GROUP_CHAT_BAN_LIST_ADDRESS": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+    "GROUP_JOIN_ADDRESS": "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
+    "GROUP_JOIN_SCOPE_SOURCE_ADDRESS": "0xc5a5C42992dECbae36851359345FE25997F5C42d",
+    "GROUP_JOIN_STORAGE_LIBRARY_ADDRESS": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "GROUP_MANAGER_ADDRESS": "0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE",
+    "GROUP_MEMBER_ADDRESS": "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
+    "GROUP_MEMBER_RELATION_ADDRESS": "0x5E3d0fdE6f793B3115A9E7f5EBC195bbeeD35d6C",
+    "GROUP_MEMBER_SCOPE_ADDRESS": "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
+    "GROUP_SERVICE_EXECUTOR_ADDRESS": "0xc6e7DF5E7b4f2A278906862b61205850344D4e7d",
+    "GROUP_SERVICE_MEMBER_REWARDS_LIBRARY_ADDRESS": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+    "GROUP_SERVICE_PARTNERS_LIBRARY_ADDRESS": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+    "HUB_ADDRESS": "0xa82fF9aFd8f496c3d6ac40E2a0F282E47488CFc9",
+    "LAUNCH_ADDRESS": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
+    "LOVE20_TOKEN_ADDRESS": "0x6F1216D1BFe15c98520CA1434FC1d9D57AC95321",
+    "LP_EXECUTOR_ADDRESS": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+    "MEMBER_NFT_ADDRESS": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+    "MINT_ADDRESS": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
     "MULTICALL3_ADDRESS": "0xcA11bde05977b3631167028862bE2a173976CA11",
-    "PHASE_ADDRESS": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
-    "STAKE_ADDRESS": "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82",
-    "SUBMIT_ADDRESS": "0x9A676e781A523b5d0C0e43731313A708CB607508",
-    "TOKEN_GOV_MANAGER_ADDRESS": "0xc3e53F4d16Ae77Db1c982e75a937B9f60FE63690",
-    "TOKEN_MAIN_MANAGER_ADDRESS": "0xE6E340D132b5f46d1e472DebcD681B2aBc16e57E",
-    "UNISWAP_V2_FACTORY_ADDRESS": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
-    "UNISWAP_V2_PAIR_ADDRESS": "0x2402BF37c3955F4E0Fe8Ad7ba3C80Bd6Fb57C193",
-    "UNISWAP_V2_ROUTER02_ADDRESS": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
-    "VOTE_ADDRESS": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
-    "WETH_ADDRESS": "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+    "PHASE_ADDRESS": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
+    "STAKE_ADDRESS": "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
+    "SUBMIT_ADDRESS": "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82",
+    "TOKEN_GOV_MANAGER_ADDRESS": "0xE6E340D132b5f46d1e472DebcD681B2aBc16e57E",
+    "TOKEN_MAIN_MANAGER_ADDRESS": "0x67d269191c92Caf3cD7723F116c85e6E9bf55933",
+    "UNISWAP_V2_FACTORY_ADDRESS": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+    "UNISWAP_V2_PAIR_ADDRESS": "0xF41A4C408a72Eb2c75a98C4Cf2bfEEFeC6e6d323",
+    "UNISWAP_V2_ROUTER02_ADDRESS": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+    "VOTE_ADDRESS": "0x9A676e781A523b5d0C0e43731313A708CB607508",
+    "WETH_ADDRESS": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
   },
   "airdropDistributor": {
     "accountCount": "10",
-    "address": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
+    "address": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
     "claimableFromRound": 2,
     "intendedSnapshotUri": "https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json",
     "merkleRoot": "0x046a5d5357fd4da6986a88fb1e2baf3603375d2099ce9f46b9d6fbe333c6c404",
     "remainingAmount": 500000000000000000000000000,
     "snapshotFile": "export/airdrop/anvil31337_dev.json",
     "snapshotUri": "https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json",
-    "token": "0x8dAF17A20c9DBA35f005b6324F493785D239719d",
+    "token": "0x6F1216D1BFe15c98520CA1434FC1d9D57AC95321",
     "totalClaimedAmount": 500000000000000000000000000,
     "totalClaimedShare": 500000000000000000,
     "totalRemainingShare": 500000000000000000,
@@ -58,143 +58,143 @@
   "chainId": 31337,
   "contracts": {
     "AdminBanSource": {
-      "address": "0x4A679253410272dd5232B3Ff7cF5dbB88f295319",
-      "blockNumber": 27,
-      "group": "group-chat"
-    },
-    "AirdropDistributor": {
-      "address": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
-      "blockNumber": 12,
-      "group": "core"
-    },
-    "BatchTransfer": {
-      "address": "0xa82fF9aFd8f496c3d6ac40E2a0F282E47488CFc9",
-      "blockNumber": 36,
-      "group": "tools"
-    },
-    "GovVotedBanSource": {
-      "address": "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
-      "blockNumber": 28,
-      "group": "group-chat"
-    },
-    "GroupActionExecutor": {
-      "address": "0xc6e7DF5E7b4f2A278906862b61205850344D4e7d",
-      "blockNumber": 22,
-      "group": "action"
-    },
-    "GroupActionGovManager": {
-      "address": "0x9E545E3C0baAB3E08CdfD552C960A1050f373042",
-      "blockNumber": 35,
-      "group": "group-chat"
-    },
-    "GroupActionJoin": {
-      "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-      "blockNumber": 2,
-      "group": "action-library"
-    },
-    "GroupActionMainManager": {
-      "address": "0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB",
-      "blockNumber": 34,
-      "group": "group-chat"
-    },
-    "GroupActionManager": {
-      "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-      "blockNumber": 3,
-      "group": "action-library"
-    },
-    "GroupActionRewards": {
-      "address": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-      "blockNumber": 4,
-      "group": "action-library"
-    },
-    "GroupActionVerify": {
-      "address": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-      "blockNumber": 5,
-      "group": "action-library"
-    },
-    "GroupAdmin": {
-      "address": "0x4ed7c70F96B99c776995fB64377f0d4aB3B0e1C1",
-      "blockNumber": 24,
-      "group": "group-chat"
-    },
-    "GroupChat": {
-      "address": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
-      "blockNumber": 25,
-      "group": "group-chat"
-    },
-    "GroupChatBanList": {
       "address": "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f",
       "blockNumber": 26,
       "group": "group-chat"
     },
-    "GroupJoinScopeSource": {
-      "address": "0x67d269191c92Caf3cD7723F116c85e6E9bf55933",
-      "blockNumber": 31,
+    "AirdropDistributor": {
+      "address": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
+      "blockNumber": 11,
+      "group": "core"
+    },
+    "BatchTransfer": {
+      "address": "0x9E545E3C0baAB3E08CdfD552C960A1050f373042",
+      "blockNumber": 35,
+      "group": "tools"
+    },
+    "GovVotedBanSource": {
+      "address": "0x4A679253410272dd5232B3Ff7cF5dbB88f295319",
+      "blockNumber": 27,
       "group": "group-chat"
     },
-    "GroupManager": {
-      "address": "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
-      "blockNumber": 20,
-      "group": "action"
-    },
-    "GroupMember": {
-      "address": "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
-      "blockNumber": 29,
-      "group": "group-chat"
-    },
-    "GroupMemberRelation": {
+    "GroupActionExecutor": {
       "address": "0x3Aa5ebB10DC797CAC828524e59A333d0A371443c",
       "blockNumber": 21,
       "group": "action"
     },
-    "GroupMemberScopeSource": {
+    "GroupActionGovManager": {
+      "address": "0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB",
+      "blockNumber": 34,
+      "group": "group-chat"
+    },
+    "GroupActionMainManager": {
+      "address": "0xc3e53F4d16Ae77Db1c982e75a937B9f60FE63690",
+      "blockNumber": 33,
+      "group": "group-chat"
+    },
+    "GroupActionRewards": {
+      "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+      "blockNumber": 3,
+      "group": "action-library"
+    },
+    "GroupActionVerify": {
+      "address": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+      "blockNumber": 4,
+      "group": "action-library"
+    },
+    "GroupAdmin": {
+      "address": "0x59b670e9fA9D0A427751Af201D676719a970857b",
+      "blockNumber": 23,
+      "group": "group-chat"
+    },
+    "GroupChat": {
+      "address": "0x4ed7c70F96B99c776995fB64377f0d4aB3B0e1C1",
+      "blockNumber": 24,
+      "group": "group-chat"
+    },
+    "GroupChatBanList": {
+      "address": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+      "blockNumber": 25,
+      "group": "group-chat"
+    },
+    "GroupJoin": {
+      "address": "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
+      "blockNumber": 20,
+      "group": "action"
+    },
+    "GroupJoinScopeSource": {
       "address": "0xc5a5C42992dECbae36851359345FE25997F5C42d",
       "blockNumber": 30,
       "group": "group-chat"
     },
-    "GroupServiceExecutor": {
-      "address": "0x59b670e9fA9D0A427751Af201D676719a970857b",
-      "blockNumber": 23,
-      "group": "action"
-    },
-    "GroupServiceMemberRewards": {
-      "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-      "blockNumber": 6,
+    "GroupJoinStorage": {
+      "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "blockNumber": 2,
       "group": "action-library"
     },
-    "GroupServicePartners": {
-      "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
-      "blockNumber": 7,
-      "group": "action-library"
-    },
-    "LOVE20Hub": {
-      "address": "0x1613beB3B2C4f22Ee086B2b38C1476A3cE7f78E8",
-      "blockNumber": 37,
-      "group": "periphery"
-    },
-    "LOVE20Token": {
-      "address": "0x8dAF17A20c9DBA35f005b6324F493785D239719d",
-      "blockNumber": 13,
-      "group": "core"
-    },
-    "Launch": {
-      "address": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
-      "blockNumber": 13,
-      "group": "core"
-    },
-    "LpExecutor": {
+    "GroupManager": {
       "address": "0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE",
       "blockNumber": 19,
       "group": "action"
     },
+    "GroupMember": {
+      "address": "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
+      "blockNumber": 28,
+      "group": "group-chat"
+    },
+    "GroupMemberRelation": {
+      "address": "0x5E3d0fdE6f793B3115A9E7f5EBC195bbeeD35d6C",
+      "blockNumber": 20,
+      "group": "action"
+    },
+    "GroupMemberScopeSource": {
+      "address": "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
+      "blockNumber": 29,
+      "group": "group-chat"
+    },
+    "GroupServiceExecutor": {
+      "address": "0xc6e7DF5E7b4f2A278906862b61205850344D4e7d",
+      "blockNumber": 22,
+      "group": "action"
+    },
+    "GroupServiceMemberRewards": {
+      "address": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+      "blockNumber": 5,
+      "group": "action-library"
+    },
+    "GroupServicePartners": {
+      "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+      "blockNumber": 6,
+      "group": "action-library"
+    },
+    "LOVE20Hub": {
+      "address": "0xa82fF9aFd8f496c3d6ac40E2a0F282E47488CFc9",
+      "blockNumber": 36,
+      "group": "periphery"
+    },
+    "LOVE20Token": {
+      "address": "0x6F1216D1BFe15c98520CA1434FC1d9D57AC95321",
+      "blockNumber": 12,
+      "group": "core"
+    },
+    "Launch": {
+      "address": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
+      "blockNumber": 12,
+      "group": "core"
+    },
+    "LpExecutor": {
+      "address": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+      "blockNumber": 18,
+      "group": "action"
+    },
     "MemberNFT": {
-      "address": "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
-      "blockNumber": 14,
+      "address": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+      "blockNumber": 13,
       "group": "core"
     },
     "Mint": {
-      "address": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
-      "blockNumber": 18,
+      "address": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
+      "blockNumber": 17,
       "group": "core"
     },
     "Multicall3": {
@@ -203,53 +203,53 @@
       "group": "infra"
     },
     "Phase": {
-      "address": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
-      "blockNumber": 11,
+      "address": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
+      "blockNumber": 10,
       "group": "core"
     },
     "Stake": {
+      "address": "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
+      "blockNumber": 14,
+      "group": "core"
+    },
+    "Submit": {
       "address": "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82",
       "blockNumber": 15,
       "group": "core"
     },
-    "Submit": {
-      "address": "0x9A676e781A523b5d0C0e43731313A708CB607508",
-      "blockNumber": 16,
-      "group": "core"
-    },
     "TokenGovManager": {
-      "address": "0xc3e53F4d16Ae77Db1c982e75a937B9f60FE63690",
-      "blockNumber": 33,
-      "group": "group-chat"
-    },
-    "TokenMainManager": {
       "address": "0xE6E340D132b5f46d1e472DebcD681B2aBc16e57E",
       "blockNumber": 32,
       "group": "group-chat"
     },
+    "TokenMainManager": {
+      "address": "0x67d269191c92Caf3cD7723F116c85e6E9bf55933",
+      "blockNumber": 31,
+      "group": "group-chat"
+    },
     "UniswapV2Factory": {
+      "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+      "blockNumber": 8,
+      "group": "uniswap"
+    },
+    "UniswapV2Pair": {
+      "address": "0xF41A4C408a72Eb2c75a98C4Cf2bfEEFeC6e6d323",
+      "blockNumber": 12,
+      "group": "uniswap"
+    },
+    "UniswapV2Router02": {
       "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
       "blockNumber": 9,
       "group": "uniswap"
     },
-    "UniswapV2Pair": {
-      "address": "0x2402BF37c3955F4E0Fe8Ad7ba3C80Bd6Fb57C193",
-      "blockNumber": 13,
-      "group": "uniswap"
-    },
-    "UniswapV2Router02": {
-      "address": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
-      "blockNumber": 10,
-      "group": "uniswap"
-    },
     "Vote": {
-      "address": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
-      "blockNumber": 17,
+      "address": "0x9A676e781A523b5d0C0e43731313A708CB607508",
+      "blockNumber": 16,
       "group": "core"
     },
     "WETH9": {
-      "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
-      "blockNumber": 8,
+      "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+      "blockNumber": 7,
       "group": "uniswap"
     }
   },
@@ -285,15 +285,14 @@
     "TOKEN_SYMBOL": "TestLOVE20",
     "TOKEN_SYMBOL_LENGTH": "6"
   },
-  "deployBlock": 37,
+  "deployBlock": 36,
   "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
   "libraries": {
-    "GroupActionJoin": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-    "GroupActionManager": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-    "GroupActionRewards": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-    "GroupActionVerify": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-    "GroupServiceMemberRewards": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    "GroupServicePartners": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
+    "GroupActionRewards": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+    "GroupActionVerify": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+    "GroupJoinStorage": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "GroupServiceMemberRewards": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+    "GroupServicePartners": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9"
   },
   "network": "anvil31337_dev",
   "params": {
@@ -309,21 +308,22 @@
     "abiSha256": {
       "AirdropDistributor": "f1f925f66d1d4d3d5e90e09821121b92673aa3ff63af930810202238414a8264",
       "BatchTransfer": "9184f987343809463cff9afdcf19e35e726fae3c06f3d3c367ba4a318ecd0c83",
-      "GroupActionExecutor": "82add023d4af8380fcc0de7e5b3750e1fbcdde71d8ea36f1fbf445828ab40241",
+      "GroupActionExecutor": "dd0e4ceb8f91742ea72dd21a9d611204363e69bc30f15ca7dbd0daab6e0fc8b6",
       "GroupActionGovManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
       "GroupActionMainManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
       "GroupChat": "6e5c7cfa85e5fe8dbc19c459ccc6f0c1d6b26dcf7d050fd45d3174bcda0e7f44",
+      "GroupJoin": "fcb39639b8c74c1513a8e2fee98519b896dc9c16b02b607d0fe561c67b974213",
       "GroupManager": "f02d604dbf646be21108514d5c6e1ecbe069d7aefc246be9914cda4255207c08",
-      "GroupMemberRelation": "725c835107c8989625d48d999107898304283460491e5be06c5c2dccd54ace50",
-      "GroupServiceExecutor": "4626c8e85d144381ea41cfed1322461874511abeff4e249671f7053d7ce1e6d5",
+      "GroupMemberRelation": "010714893f8acf60f0ecbe8bcc8a148952d74f88bf963fc15f303507e3375a81",
+      "GroupServiceExecutor": "4ca039ea7927ef1cd18425d85beba229e626c56537e647f5ab34922e82c9adb5",
       "LOVE20Hub": "9e84337cd1538b418613be9a8374aa14ef5cf00eccd28cf9006081f17b640243",
       "LOVE20Token": "1088d5389d3785ae27a6d51c530fce4e9e19b8b9944bd3fd041c4716121b08a1",
       "Launch": "5eea5d502fb07b7d09d4f51ffc50f617a4801ae0d6450711dbd9c54de6dcfd87",
-      "LpExecutor": "4166710b7c1a03a39ba121835e66bbf334ec204f78cf855d4ed294dd64d82ac9",
+      "LpExecutor": "cc07c1a5b8a082d912bcc280cc1095df837cdd9f27d829fa05109d6812888f04",
       "MemberNFT": "4bd88c08c24b1feee5ee7710a1ccd8b5ea6bdb2d870e9c78ba5f7e18b47693fc",
       "Mint": "c13ba00630c95e9726b7ed9a7653ad4217850a67d7405830297a8d5837d58efe",
       "Multicall3": "f938fdf7ce4ebef55d7cb160b3b20cf3215937af1fb551f5ded35fc39b31377a",
-      "Phase": "16fb051e2fad56a1ccf2676afb6ece5b30892fba14df24920857d14dd7e2b377",
+      "Phase": "5d7fa8ccfc2a16973269e55b7bba3082925cbe8b22f210b6fb0571013ba05878",
       "Stake": "eb43171a66e980b306f04ac76e0a43bf0687c2fd6b790b2892312cc9c4cd3d62",
       "Submit": "af4744ce38dd2676772d4c1d3de3fb80abddfc7ca3c7b6812ee659758faaf42f",
       "UniswapV2Factory": "a9717b5e2fa0e2a49378866215b490b24bdbe3fb932df35088f10e0be0b10f02",
@@ -339,15 +339,15 @@
     },
     "repos": {
       "action": {
-        "commit": "b5bac01ab7719633d36f2beb3f97989b50dcfe99",
+        "commit": "9570e3b81cf515ad0dceb5cd9f39b9a9d79e9398",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "7f5d2dd17ff3e255d4c9872f475ec273f3f9fc8b",
+        "commit": "221711cbc170e7953b657f5569c3474f4091322b",
         "kind": "commit"
       },
       "core": {
-        "commit": "ea72013477dc6acbcb9ef7a163d2ac0764494d91",
+        "commit": "59134344f72af7801e03f70183b7bcba2194cf5b",
         "kind": "commit"
       },
       "dex": {
@@ -375,11 +375,11 @@
   },
   "rpcUrl": "http://127.0.0.1:8545",
   "uniswapV2": {
-    "factory": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+    "factory": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
     "feeTo": "0x0000000000000000000000000000000000000000",
-    "pair": "0x2402BF37c3955F4E0Fe8Ad7ba3C80Bd6Fb57C193",
+    "pair": "0xF41A4C408a72Eb2c75a98C4Cf2bfEEFeC6e6d323",
     "pairInitCodeHash": "0x96e8ac4277198ff8b6f785478aa9a39f403cb768dd02cbee326c3e7da348845f",
-    "router02": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
-    "weth": "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+    "router02": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+    "weth": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
   }
 }
