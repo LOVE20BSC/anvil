@@ -529,7 +529,7 @@ check "Multicall3.getBlockNumber() > 0" "true" \
             "AirdropDistributor.claimableAmount(unclaimed fixture entry)") label="未铸造快照账户的空投报价" ;;
             "ETH balance of "*) label="初始账户 ETH 余额" ;;
         esac
-        printf '| %s | %s | %s | %s |\n' "$label" "$expected" "$actual" "$status" >>"$REPORT"
+        printf '| %s | %s | %s | %s |\n' "$label" "$expected" "$actual" "$status"
     done
     echo ""
     echo "## 复现方法"

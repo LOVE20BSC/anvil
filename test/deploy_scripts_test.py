@@ -442,6 +442,9 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertIn("尚未铸造的索引为 ${UNCLAIMED_INDEX}", source)
         self.assertNotIn("$UNCLAIMED_INDEX）", source)
         self.assertIn("provenance.repos", source)
+        # Appending through a second descriptor lets the footer overwrite the first checks.
+        self.assertIn('} >"$REPORT"', source)
+        self.assertNotIn('>>"$REPORT"', source)
         self.assertIn('if [ "${#CODE_ROWS[@]}" -gt 0 ]', source)
         self.assertIn("make bootstrap$PINNED_ARG$PORT_ARG", source)
         self.assertIn("make verify$PINNED_ARG$PORT_ARG", source)
