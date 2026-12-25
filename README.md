@@ -240,6 +240,7 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 
 ```bash
 make test   # forge build --force --deny warnings（不链接库），然后运行 python3 test/deploy_scripts_test.py
+make test PINNED=1   # 执行 make pin 后，使用固定源码编译并核对链接库
 ```
 
 ---

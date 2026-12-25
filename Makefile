@@ -121,8 +121,7 @@ verify:
 # that none of the five libraries is linked. Always rebuild unlinked first — no library arguments
 # here on purpose — and only then run the suite.
 test:
-	@forge build --force --deny warnings
-	@python3 test/deploy_scripts_test.py
+	@$(LOCAL) test
 
 clean:
 	@$(LOCAL) clean

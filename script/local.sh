@@ -17,6 +17,7 @@
 #   seed         advance to the genesis claim round, then seed identities/liquidity/ETH
 #   export       build the selected chain's deployment JSON and ABIs
 #   verify       cast-level assertions over every exported address (writes its VERIFIED.md)
+#   test         rebuild unlinked artifacts and check deployment scripts against the selected sources
 #   bootstrap    preflight -> fixture -> build -> anvil -> fresh -> multicall3 -> libraries ->
 #                deploy -> seed -> export -> verify -> interval mining
 #
@@ -60,13 +61,7 @@ die()  { printf "${RED}  error${NC} %s\n" "$*" >&2; exit 1; }
 # ------------------------------------------------------------------------------------------------
 # parameters
 # ------------------------------------------------------------------------------------------------
-load_params() {
-    local files=(network accounts dex multicall3 airdrop core action group-chat seed)
-    local f
-    for f in "${files[@]}"; do
-        params_load "$PARAMS_DIR/$f.params"
-    done
-
+select_sibling_sources() {
     # Which sibling tree this run compiles: the live checkouts (default) or the pinned worktrees.
     # Every consumer below derives its paths from SIBLINGS_PREFIX, so there is exactly one place
     # where the two modes differ.
@@ -90,6 +85,15 @@ load_params() {
         export DEX_ARTIFACT_ROOT="$SIBLINGS_PREFIX/dex/build"
     fi
     export SIBLINGS_PREFIX
+}
+
+load_params() {
+    local files=(network accounts dex multicall3 airdrop core action group-chat seed)
+    local f
+    for f in "${files[@]}"; do
+        params_load "$PARAMS_DIR/$f.params"
+    done
+    select_sibling_sources
 
     if ! [[ "$ANVIL_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$ANVIL_PORT" -gt 65535 ]; then
         die "ANVIL_PORT must be between 1 and 65535 (got '${ANVIL_PORT}')"
@@ -896,6 +900,15 @@ cmd_build() {
     ok "forge build ($SIBLINGS_PREFIX)"
 }
 
+cmd_test() {
+    select_sibling_sources
+    if [ "$PINNED" = "1" ]; then
+        ensure_pinned
+    fi
+    env -u FOUNDRY_LIBRARIES forge build --force --deny warnings
+    python3 test/deploy_scripts_test.py
+}
+
 cmd_clean() {
     load_params
     # Never leave an anvil running without its pid file: the next bootstrap would either attach to
@@ -949,7 +962,7 @@ cmd_bootstrap() {
 }
 
 usage() {
-    sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 main() {
@@ -967,6 +980,7 @@ main() {
         export) cmd_export ;;
         verify) cmd_verify ;;
         build) cmd_build ;;
+        test) cmd_test ;;
         clean) cmd_clean ;;
         bootstrap) cmd_bootstrap ;;
         '' | -h | --help | help) usage ;;

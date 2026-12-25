@@ -677,6 +677,7 @@ exit 9
         startup_ignores_term: bool = False,
     ) -> Path:
         (root / "script").mkdir()
+        shutil.copy2(ROOT / "remappings.txt", root / "remappings.txt")
         shutil.copy2(ROOT / "script" / "local.sh", root / "script" / "local.sh")
         shutil.copytree(ROOT / "script" / "lib", root / "script" / "lib")
         shutil.copytree(ROOT / "params" / "anvil31337_dev", root / "params" / "test")
