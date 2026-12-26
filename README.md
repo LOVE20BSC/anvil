@@ -217,13 +217,13 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 |---|---|---|
 | ETH | 账户 #0 为每个初始账户补足至 `SEED_ETH_PER_ACCOUNT`（100 ETH）；流动性成员的目标余额为 `SEED_ETH_PER_ACCOUNT + SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT`（100 ETH，用于包装后质押）`+ SEED_GAS_ALLOWANCE`（签署交易所需的 0.2 ETH），即 200.2 ETH。`SEED_ETH_PER_ACCOUNT` 指初始数据写入后必须保留的余额，而非转出的金额 | 5 个账户余额均 ≥ 100 ETH（Anvil 已为其注入 ETH，因此通常无需补充） |
 | 铸造起始轮 | `script/local.sh` 在写入初始数据前挖到 `claimableFromRound`（= 绝对配置 `GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND` = **2**）；`SeedFlow` 会再次断言轮次 | bootstrap 结束于**第 2 阶段**（区块 121），而非第 1 阶段 |
-| 空投铸造 | 前 `SEED_MEMBER_COUNT`（5）个账户各自使用自己的密钥调用 `AirdropDistributor.claim(token, share, proof)`（`msg.sender` 即发起铸造的账户） | 铸造 5 × 1e26 枚代币；账户 5–9 保留未铸状态，供**空投界面**测试 |
-| MemberNFT | 上述 5 个账户各自完成空投铸造后，调用 `approve` + `mint("Testdev-member-<i>")`（名称按原样保存） | 创建 5 个身份，编号 1–5；每次铸造销毁 9e20 枚代币 |
-| 流动性和治理 | 账户 #0 包装 100 ETH → `WETH.deposit`，授权 `Stake` 后调用 `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1, deadline)` | 交易对储备为 **200 000 枚代币 / 100 WETH**（价格为 2000 枚代币/ETH），`Stake` 获得 4.472135954999579391818e21 枚 LP |
+| 空投铸造 | 前 `SEED_MEMBER_COUNT`（5）个账户各自使用自己的密钥调用 `AirdropDistributor.claim(token, share, proof)`（`msg.sender` 即发起铸造的账户） | 5 个账户各铸造 1 亿枚代币，共 5 亿枚；账户 5–9 保留未铸状态，供**空投界面**测试 |
+| MemberNFT | 上述 5 个账户各自完成空投铸造后，调用 `approve` + `mint("Testdev-member-<i>")`（名称按原样保存） | 创建 5 个身份，编号 1–5；首次铸造销毁 900 枚代币，后续按当时的未铸造供应量重新计算，销毁量略有增加 |
+| 流动性和治理 | 账户 #0 包装 100 ETH → `WETH.deposit`，授权 `Stake` 后调用 `Stake.stakeLiquidity(token, 2e23, 1e20, 1, 1, deadline)` | 交易对储备为 **200 000 枚代币 / 100 WETH**（价格为 2000 枚代币/ETH），`Stake` 获得 4472.135954999579391818 枚 LP |
 
 `Launch._ensurePair()` 会创建储备为零的交易对。首次调用 `Stake.stakeLiquidity` 为交易对注入资产，并使成员编号 1（Anvil 账户 #0）获得等于流动性质押份额乘以承诺等待阶段数的治理权。初始设置使用一个阶段，所以该成员的治理权等于其质押份额，可立即用于推举提案和投票。
 
-空投夹具包含 **10 个账户**（Anvil 索引 0–9），每个账户有 **1e17 份额**，合计 1e18，因此空投页面同时具备已铸造（0–4）和可铸造（5–9）状态供测试。铸造数量从分发器持有的 `LAUNCH_AMOUNT` 余额中计算，公式为 `balanceOf(distributor) * share / remainingShare`。份额相同时，每次铸造恰为 `1e26`，初始数据写入后分发器剩余 `5e26`。
+空投夹具包含 **10 个账户**（Anvil 索引 0–9），每个账户有 **1e17 份额**，合计 1e18，因此空投页面同时具备已铸造（0–4）和可铸造（5–9）状态供测试。铸造数量从分发器持有的 `LAUNCH_AMOUNT` 余额中计算，公式为 `balanceOf(distributor) * share / remainingShare`。本次验证中，前 5 个账户各铸造 1 亿枚代币（`1e26` 个最小单位），初始数据写入后分发器剩余 5 亿枚（`5e26` 个最小单位）。
 
 **快照 URI 在部署时固定。** `core.params` 提供 `GENESIS_AIRDROP_SNAPSHOT_URI`，指向
 `https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json`。`DeployLocal` 将该值传入分发器构造函数；seed 和 verify 会核对链上值与配置是否一致。创世代币的 `launcherMemberId` 仍为 `0`，因此后续仍禁止更新 URI。前端会将快照打包，并在本地文件不可用或 Merkle Root 不匹配时使用 URI。所选链的导出记录部署时配置的 URI。
