@@ -118,7 +118,7 @@ LOVE20Hub(Stake)
 
 ## 4. 地址簿
 
-Python 回归测试会检查 `export/` 中的地址键。导出文件包含最终 `GroupActionExecutor` 和 `GroupServiceExecutor` 产物的 `linkReferences` 声明的所有库。两个按行动绑定的 Manager 使用独立地址 `GROUP_ACTION_MAIN_MANAGER_ADDRESS` 和 `GROUP_ACTION_GOV_MANAGER_ADDRESS`，分别对应 GroupAction 主群和治理群。
+Python 回归测试核对 `export/` 中的合约和[链接库](#7-链接库)地址键。链群行动主群和治理群分别使用 `GROUP_ACTION_MAIN_MANAGER_ADDRESS` 和 `GROUP_ACTION_GOV_MANAGER_ADDRESS`。
 
 不要手工修改导出文件中的地址。应在隔离的全新链上重新部署并生成地址簿。`make verify` 每次都把本次链上观测写入所选 `$EXPORT_DIR/VERIFIED.md`，该运行报告留在本地。
 
@@ -232,11 +232,11 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 
 ## 7. 链接库
 
-`make libraries` 在未设置库地址的情况下编译所选 Action 源码，并从 `GroupJoin` 和两个 Executor 的产物读取链接引用。由此生成的库集合用于确定导出文件中的链接库。`DeployLibraries.s.sol` 会创建各个所需库，并将其地址写入所选端口导出目录中的 `libraries.json`。
+1. `make libraries` 从 `GroupJoin`、`GroupActionExecutor` 和 `GroupServiceExecutor` 的未链接产物读取 `linkReferences`。`DeployLibraries.s.sol` 部署所需库，将地址写入所选端口的 `libraries.json`。
+2. `make deploy` 按源码和链 ID 核对库清单，通过 `FOUNDRY_LIBRARIES` 传入地址并编译 `DeployLocal.s.sol`。
+3. `make export` 将库列入地址簿。[验证](#10-验证)时记录代码大小和指纹，空代码、格式错误或无效摘要均会导致失败。
 
-`make deploy` 会检查所选源码和链 ID 所需的库名称，并在编译 `DeployLocal.s.sol` 时通过 `FOUNDRY_LIBRARIES` 传入这些库地址。独立运行 `make deploy` 前也会执行未链接构建，因为此前的部署可能已经把链接后的产物写入该端口的 Foundry 输出。`make export` 会将已部署的库加入地址簿。`make verify` 会读取每个导出合约和库的运行时字节码，并将其大小和 Keccak-256 指纹记录在所选 `$EXPORT_DIR/VERIFIED.md` 中。若代码为空、格式非规范或摘要无效，验证会失败。该指纹用于标识链上实际部署的字节，不会自动与本地构建产物比较。
-
-部署脚本测试套件（`test/deploy_scripts_test.py`）会从 `out/` 中 `GroupJoin` 和两个 Executor 产物的 `linkReferences` 固定同一组库，因此只适用于**未链接**的产物。部署会用已链接产物覆盖 `out/`，其中的 `linkReferences` 为空，此时测试套件会误报五个库都未链接。这就是 `make test` 总是先重新生成未链接产物的原因：
+链接后的产物会覆盖 `out/` 并清空 `linkReferences`。单独运行 `make deploy` 或 `make test` 时，脚本会先重新生成未链接产物。
 
 ```bash
 make test   # forge build --force --deny warnings（不链接库），然后运行 python3 test/deploy_scripts_test.py
