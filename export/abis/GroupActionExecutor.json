@@ -609,30 +609,6 @@
   },
   {
     "type": "function",
-    "name": "isGroupActionCreated",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "actionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "isGroupMember",
     "inputs": [
       {
@@ -649,6 +625,40 @@
     "outputs": [
       {
         "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "isGroupVerified",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "actionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "verified",
         "type": "bool",
         "internalType": "bool"
       }
@@ -782,7 +792,7 @@
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "amount",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -874,7 +884,7 @@
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "amount",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -951,6 +961,66 @@
   },
   {
     "type": "function",
+    "name": "onGroupActionExited",
+    "inputs": [
+      {
+        "name": "context",
+        "type": "tuple",
+        "internalType": "struct GroupJoinContext",
+        "components": [
+          {
+            "name": "tokenAddress",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "actionId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "round",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "groupId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "memberId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "providerId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "ownAmountBefore",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "providerAmountBefore",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      },
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "onGroupActionJoined",
     "inputs": [
       {
@@ -1002,89 +1072,39 @@
       },
       {
         "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "",
         "type": "string[]",
         "internalType": "string[]"
       }
     ],
     "outputs": [],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "onGroupActionWithdrawn",
-    "inputs": [
-      {
-        "name": "context",
-        "type": "tuple",
-        "internalType": "struct GroupJoinContext",
-        "components": [
-          {
-            "name": "tokenAddress",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "actionId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "round",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "groupId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "memberId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "providerId",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "ownAmountBefore",
-            "type": "uint256",
-            "internalType": "uint256"
-          },
-          {
-            "name": "providerAmountBefore",
-            "type": "uint256",
-            "internalType": "uint256"
-          }
-        ]
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "onGroupActivated",
     "inputs": [
       {
-        "name": "",
+        "name": "tokenAddress",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "phase",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "groupId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -1095,29 +1115,29 @@
       }
     ],
     "outputs": [],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "onGroupDeactivated",
     "inputs": [
       {
-        "name": "",
+        "name": "tokenAddress",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "phase",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "actionId",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "groupId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -1128,7 +1148,7 @@
       }
     ],
     "outputs": [],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -1545,30 +1565,6 @@
   {
     "type": "function",
     "name": "providerTraceDepth",
-    "inputs": [
-      {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "actionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "requiredGroupActivationStakeAmount",
     "inputs": [
       {
         "name": "tokenAddress",
@@ -2012,6 +2008,55 @@
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "verificationGroupIdsByActionId",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "actionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "offset",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reverse",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "groupIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "totalCount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -2969,27 +3014,6 @@
   },
   {
     "type": "error",
-    "name": "ActionMaxJoinAmountExceeded",
-    "inputs": [
-      {
-        "name": "memberId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "actual",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "limit",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "ActionNotCreated",
     "inputs": [
       {
@@ -3038,22 +3062,6 @@
   },
   {
     "type": "error",
-    "name": "BelowMinJoinAmount",
-    "inputs": [
-      {
-        "name": "actual",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "minAmount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "DescriptionTooLong",
     "inputs": [
       {
@@ -3070,15 +3078,15 @@
   },
   {
     "type": "error",
-    "name": "GroupNotCreated",
+    "name": "GroupVerificationAlreadyComplete",
     "inputs": [
       {
-        "name": "tokenAddress",
-        "type": "address",
-        "internalType": "address"
+        "name": "groupId",
+        "type": "uint256",
+        "internalType": "uint256"
       },
       {
-        "name": "actionId",
+        "name": "round",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -3086,7 +3094,7 @@
   },
   {
     "type": "error",
-    "name": "GroupVerificationAlreadyComplete",
+    "name": "GroupVerificationNotRequired",
     "inputs": [
       {
         "name": "groupId",
@@ -3571,22 +3579,6 @@
     "inputs": [
       {
         "name": "verifierId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "WithdrawBelowMinJoinAmount",
-    "inputs": [
-      {
-        "name": "actual",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "minAmount",
         "type": "uint256",
         "internalType": "uint256"
       }

@@ -957,6 +957,30 @@
   },
   {
     "type": "function",
+    "name": "minJoinAmount",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "actionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "ownAmountByMemberId",
     "inputs": [
       {
@@ -1453,6 +1477,11 @@
         "internalType": "address"
       },
       {
+        "name": "minimumJoinAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "verificationKeys",
         "type": "string[]",
         "internalType": "string[]"
@@ -1912,6 +1941,12 @@
         "internalType": "address"
       },
       {
+        "name": "minJoinAmount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
         "name": "callbackFlags",
         "type": "uint8",
         "indexed": false,
@@ -2051,6 +2086,27 @@
   },
   {
     "type": "error",
+    "name": "ActionMaxJoinAmountExceeded",
+    "inputs": [
+      {
+        "name": "memberId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "actual",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ActionNotCreated",
     "inputs": [
       {
@@ -2097,6 +2153,22 @@
       },
       {
         "name": "requestedGroupId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "BelowMinJoinAmount",
+    "inputs": [
+      {
+        "name": "actual",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minAmount",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2167,6 +2239,22 @@
       },
       {
         "name": "received",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientCallbackGas",
+    "inputs": [
+      {
+        "name": "requiredGas",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "availableGas",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2645,6 +2733,22 @@
       },
       {
         "name": "joined",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "WithdrawBelowMinJoinAmount",
+    "inputs": [
+      {
+        "name": "actual",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minAmount",
         "type": "uint256",
         "internalType": "uint256"
       }
