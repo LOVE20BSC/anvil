@@ -525,7 +525,7 @@ check "Multicall3.getBlockNumber() > 0" "true" \
             "AirdropDistributor.airdropInfo.merkleRoot == fixture root") label="链上 Merkle Root 与快照一致" ;;
             "AirdropDistributor.TOTAL_SHARE == fixture totalShare") label="空投总份额与快照一致" ;;
             "AirdropDistributor.airdropInfo.remainingAmount == token balance") label="空投剩余数量与合约余额一致" ;;
-            "AirdropDistributor claim round reached by now") label="空投领取轮次已到达" ;;
+            "AirdropDistributor claim round reached by now") label="已到达空投铸造起始轮" ;;
             "AirdropDistributor.claimableAmount(unclaimed fixture entry)") label="未铸造快照账户的空投报价" ;;
             "ETH balance of "*) label="初始账户 ETH 余额" ;;
         esac
