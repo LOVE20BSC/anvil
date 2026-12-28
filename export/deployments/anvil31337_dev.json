@@ -325,11 +325,11 @@
       "Multicall3": "f938fdf7ce4ebef55d7cb160b3b20cf3215937af1fb551f5ded35fc39b31377a",
       "Phase": "5d7fa8ccfc2a16973269e55b7bba3082925cbe8b22f210b6fb0571013ba05878",
       "Stake": "eb43171a66e980b306f04ac76e0a43bf0687c2fd6b790b2892312cc9c4cd3d62",
-      "Submit": "af4744ce38dd2676772d4c1d3de3fb80abddfc7ca3c7b6812ee659758faaf42f",
+      "Submit": "4df82823722746991950de4f3685f90a0b6b01afb6ac28b1bc90585d6807b499",
       "UniswapV2Factory": "a9717b5e2fa0e2a49378866215b490b24bdbe3fb932df35088f10e0be0b10f02",
       "UniswapV2Pair": "126156019b12f1328d6aade267b9b2288d7625c14c03efd6cfb7357bd9067fc5",
       "UniswapV2Router02": "af6a8870c4199c40786d3a57df60f41a5f4bc99ff15f954ad898099de703b040",
-      "Vote": "9d0cf809ca512edeedad59af3d4fc542113ae89e9d3465a9133f58135d87a935",
+      "Vote": "51d8668cada5e9f78c34fd5b1c54dac27c50746229c4e8eeddbb68aee5cb8659",
       "WETH9": "fc8c1835bf0775c188b2dc0e2cde1843c4b4e1f2a202f8f25d3ba20548f06a75"
     },
     "dexArtifactSha256": {
@@ -339,15 +339,15 @@
     },
     "repos": {
       "action": {
-        "commit": "08a57c11995f0abb87245157cd3f4dbdc1cb536f",
+        "commit": "a2a649a877eb4d639e27f2110175021dfe1d0c48",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "4eb51bd3579b85eb6acc4c064d47eca9791e1b1e",
+        "commit": "bf16b5dd94f59a458ba556f9eb6b9d584a6bfe74",
         "kind": "commit"
       },
       "core": {
-        "commit": "bb898f987b74a606452799dc40780848820bf73c",
+        "commit": "aac934a9a72c36800a23162ac299018b4a1fecfe",
         "kind": "commit"
       },
       "dex": {
@@ -355,19 +355,19 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "5409ca872836f9c7acc43ec3e82805c0dc37190a",
+        "commit": "c7ecfb28a4821f146e362e7dbd88223f0d89f455",
         "kind": "commit"
       },
       "libs": {
-        "commit": "fe49664779260ee0c0b425d076e48f382b4046b1",
+        "commit": "b43b52e48a4f74936fc18b51cff544b5534ee4e9",
         "kind": "commit"
       },
       "periphery": {
-        "commit": "7aa6bd52bfc985f6b6fa41eea8a88f8c9d7a7d99",
+        "commit": "9161cf019a213c1cae8d7844ab913580ad395f12",
         "kind": "commit"
       },
       "tools": {
-        "commit": "fc302a0618210f6894fb4b2b8db0cfef88af8b1d",
+        "commit": "6652b274727652c6dceb085059feb47782efd431",
         "kind": "commit"
       }
     },
