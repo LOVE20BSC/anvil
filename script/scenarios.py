@@ -162,10 +162,10 @@ class Scenarios:
         self.send(OWNER, SERVICES, "setPartners(address,uint256,uint256,uint256[],uint256[])",
                   self.token, ACTION, OWNER, array(*shares), array(*ratios))
 
-    def verify_actions(self):
+    def verify_actions(self, business_round):
         for action, scores in [(ACTION, array(100, 90, 95)), (OTHER_ACTION, array(100))]:
-            self.send(VERIFIER, GROUP, "submitOriginScores(address,uint256,uint256,uint256,uint256,uint256[])",
-                      self.token, action, VERIFIER, OWNER, 0, scores)
+            self.send(VERIFIER, GROUP, "submitOriginScores(address,uint256,uint256,uint256,uint256,uint256[],uint256)",
+                      self.token, action, VERIFIER, OWNER, 0, scores, business_round)
 
     def check_shares(self, business_round, expected):
         signature = "partners(address,uint256,uint256,uint256)(uint256[],uint256[])"
@@ -330,7 +330,7 @@ class Scenarios:
             self.participate()
             self.next_round(business_round + 2)
             self.configure(HISTORY)
-            self.verify_actions()
+            self.verify_actions(business_round)
             self.next_round(business_round + 3)
             self.configure(CURRENT)
             self.send(
