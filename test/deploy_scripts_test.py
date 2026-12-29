@@ -257,7 +257,12 @@ class DeployScriptsTest(unittest.TestCase):
         self.assertNotIn("GroupActionChatManager", module.ABI_SOURCES)
         self.assertNotIn("Action" + "Target", module.ABI_SOURCES)
         self.assertIn("GroupJoin", module.ABI_SOURCES)
-        self.assertEqual(len(module.ABI_SOURCES), 25)
+        chat_permissions = {
+            "GroupAdmin", "GroupMember", "GroupChatBanList", "AdminBanSource", "GovVotedBanSource",
+            "GroupMemberScopeSource", "GroupJoinScopeSource", "TokenMainManager", "TokenGovManager",
+        }
+        self.assertFalse(chat_permissions.difference(module.ABI_SOURCES))
+        self.assertEqual(len(module.ABI_SOURCES), 34)
 
     def test_executor_creation_order_and_constructor_inputs(self):
         source = DEPLOY_SOURCE.read_text()

@@ -112,6 +112,8 @@ ABI_SOURCES = {
             "Submit", "Vote", "Mint", "LpExecutor", "GroupManager", "GroupMemberRelation",
             "GroupJoin", "GroupActionExecutor", "GroupServiceExecutor",
             "GroupChat", "GroupActionMainManager", "GroupActionGovManager", "BatchTransfer", "LOVE20Hub",
+            "GroupAdmin", "GroupMember", "GroupChatBanList", "AdminBanSource", "GovVotedBanSource",
+            "GroupMemberScopeSource", "GroupJoinScopeSource", "TokenMainManager", "TokenGovManager",
         )
     },
     **{name: DEX_BUILD / path for name, path in DEX_ABI_SOURCES.items()},
