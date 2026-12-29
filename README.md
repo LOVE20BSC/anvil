@@ -10,7 +10,9 @@ make bootstrap
 --code-size-limit 100000 --base-fee 1000000000`（参数见
 [`params/anvil31337_dev/network.params`](params/anvil31337_dev/network.params)；bootstrap 以 automine 模式启动，验证后再开启定时挖矿，详见 §2）。
 
-端口通过 `PORT=…` / `ANVIL_PORT=…` 设置，因为一台机器通常会同时运行多条链。**8545 是默认的“人工链”**，开发者的浏览器钱包可能连接在这条链上，所以自动化任务不得对它执行 bootstrap、停止或清理操作。前端 e2e 测试因此在 **8555** 上运行另一条可随时销毁的链。默认端口 8545 的 PID 和日志保存在 `.anvil/`，Foundry 输出保存在 `out/`、`cache/` 和 `broadcast/`，导出文件保存在 `export/`。其他端口的运行文件、夹具、Foundry 输出和导出文件都保存在 `.anvil/<port>/` 下。`make stop PORT=8555` 和 `make clean PORT=8555` 只影响 8555 上的部署。
+端口通过 `PORT=…` / `ANVIL_PORT=…` 设置。**8545 是默认的“人工链”**，开发者的浏览器钱包可能连接在这条链上，自动化任务不得访问或操作它。前端 `pnpm e2e` 默认复用 **8571** 上已部署并写入场景的隔离链。首次运行请先[准备前端测试场景](#前端端到端测试)。
+
+默认端口 8545 的 PID 和日志保存在 `.anvil/`，Foundry 输出保存在 `out/`、`cache/` 和 `broadcast/`，导出文件保存在 `export/`。其他端口的运行文件、夹具、Foundry 输出和导出文件都保存在 `.anvil/<port>/` 下。例如，`make stop PORT=8555` 和 `make clean PORT=8555` 只影响 8555 上的部署。
 
 PID 文件保留原有的前三个字段 `PID HOST PORT`，并追加一个根据可移植的 `ps` 进程启动标识计算出的 `START_ID`。只有进程启动标识仍匹配、可执行文件确切为 `anvil`，且命令行包含完全匹配的 chain-id、host 和 port 选项和值时，stop 和 clean 才会向该进程发送信号。stop 最多等待该进程退出 5 秒。超时或发送信号失败时会保留 PID 文件。启动前会清理已退出进程的完整过期记录。仍在运行或无法验证的记录会在日志被截断前阻止启动。仍在运行的旧式三字段记录无法证明 PID 未被系统重新分配，因此会原样保留，`make clean` 也会在删除运行或构建产物前中止。
 
@@ -132,7 +134,7 @@ Python 回归测试核对 `export/` 中的合约和[链接库](#7-链接库)地�
 
 ## 5. 导出内容
 
-默认端口将文件写入 `export/`。`make bootstrap PORT=8566` 和 `make export PORT=8566` 将文件写入 `.anvil/8566/export/`。针对 8566 同步前端并进行验证时，使用该目录。例如，在前端仓库运行 `ANVIL_EXPORT_DIR=../anvil/.anvil/8566/export pnpm sync:anvil`。
+默认端口将文件写入 `export/`。`make bootstrap PORT=8566` 和 `make export PORT=8566` 将文件写入 `.anvil/8566/export/`。针对 8566 同步前端时，先在该端口生成场景，再在前端仓库运行 `pnpm sync:anvil -- ../anvil/.anvil/8566/export`。
 
 ```text
 export/
@@ -183,8 +185,7 @@ export/
 
 `make deploy` 保存 ABI 数组、公开配置元数据，以及 Forge 读取的空投夹具 SHA-256。广播成功后，`make seed` 使用同一夹具，并记录账户数和成员数。`make export` 会验证广播和夹具哈希，并使用已记录的参数，包括 `coreParams` 和初始数据写入时的账户数。部署 JSON 记录每个 ABI 和三个已发布 DEX 产物的 SHA-256。源码记录涵盖 Anvil 和七个被选用的兄弟仓库检出。干净源码记录为 `kind: "commit"` 和提交 SHA。工作树源码记录为 `kind: "working-tree"`、基准提交和变更指纹。Anvil 指纹不包含生成的导出内容。
 
-对于缺少这些记录的旧导出，在全新链上运行 `make bootstrap` 重新生成。准备提交的导出应使用已提交的源码。前端可使用以下命令检查草稿导出：
-`pnpm abis:check --allow-working-tree`。
+对于缺少这些记录的旧导出，在全新链上运行 `make bootstrap` 重新生成。准备提交的导出应使用已提交的源码。同步到客户端后，在前端仓运行 `pnpm abis:check` 检查部署锁与 ABI 摘要。
 
 ### 将非默认端口的部署产物写入默认导出目录
 
@@ -229,6 +230,46 @@ EXPORT_DIR="$PWD/export" make verify PORT=9010
 `https://love20bsc.github.io/core/script/network/anvil31337_dev/airdrop.json`。`DeployLocal` 将该值传入分发器构造函数；seed 和 verify 会核对链上值与配置是否一致。创世代币的 `launcherMemberId` 仍为 `0`，因此后续仍禁止更新 URI。前端会将快照打包，并在本地文件不可用或 Merkle Root 不匹配时使用 URI。所选链的导出记录部署时配置的 URI。
 
 ---
+
+### 链群行动与合伙分账
+
+在空闲的独立端口上部署后运行场景。场景命令会核验本仓记录的本机 Anvil 进程、链 ID 和端口，拒绝默认人工链。已有完整场景时，可直接运行 `make scenarios-check PORT=8571` 只读核对分账。
+
+```bash
+make bootstrap PORT=8571
+make scenarios scenarios-chat PORT=8571
+make scenarios-check PORT=8571
+```
+
+[场景脚本](script/scenarios.py) 使用 Anvil 的公开本地账户通过真实交易写入。首次运行要求创世社区尚无提案且已有五个初始成员。治理者向第六个账户转账供其铸造成员身份和质押，另外五份空投仍可领取。交易失败时脚本回退本次场景的快照并恢复原出块模式。成功后切换到有交易才出块的模式，空闲时停在原阶段。重复执行会读取并核对已经生成的场景。
+
+`.anvil/8571/export/scenarios.json` 仅记录链 ID、部署区块、历史业务轮 `round` 和六个角色各自的 `id`、地址、成员编号和链上名称。成员 #1 是链群主，#2 是行动者，#3 提供体验代币并参与合伙，#4 是主合伙人，#5 参与治理，#6 是公共验证者。
+
+脚本从下一阶段首块开始业务轮 R。绝对轮号随启动时间变化，界面从导出读取 R。四个阶段每轮都推举并投票，四项提案的票数比为 40∶20∶25∶15。
+
+| 阶段 | 操作 |
+|---|---|
+| R | 创建 #1 社群内容共创、#2 新成员答疑、#3 链群运营服务和 #4 成员体验服务，选举公共验证者 |
+| R+1 | 链群 #1 激活两项行动。#3 提供 200 枚体验额度，#2 使用 100 枚参与行动 #1，另用自有 80 枚参与行动 #2 |
+| R+2 | 为行动 #1 设置 #4 占 30%、#3 占 15%，行动 #2 由群主保留分成。验证者为两项行动提交原始得分 |
+| R+3 | 对验证轮 R+1 将比例改为 25%、10%。#3 铸造服务 #3 的历史合伙激励，#4 两项均待铸造。此时验证轮 R+1 可提交得分，参与轮为 R+2 |
+
+`make scenarios-check` 在同一区块只读复算历史轮。按 Core 的提案池和票数求出各服务激励，先扣出公共验证者份额，再应用 R+2 的链群治理权上限。提供者预算按上限后的群预算计取。行动 #1 可分账金额为非提供者预算按该行动贡献分配的金额，加上该行动回流给群主的提供者份额。每一步都按合约顺序以最小单位向下取整。脚本将两人的分成逐项与 `partnerRewardBySourceActionIdByGroupId` 及 `partnerReward` 对照，铸造后也可核对。
+
+默认配置下的金额单位为 TestLOVE20。
+
+| 历史轮 R | 服务 #3 | 服务 #4 |
+|---|---:|---:|
+| 服务激励 | 1125000.675000168750022500 | 675000.405000101250013500 |
+| 上限前群预算 | 843750.506250126562516875 | 573750.344250086062511475 |
+| 上限后群预算 | 843750.506250126562516875 | 210937.626562531639954218 |
+| 行动 #1 可分账金额 | 543913.369826168543489139 | 138301.713415781614369982 |
+| 合伙人 #4 的 30% | 163174.010947850563046741 | 41490.514024734484310994 |
+| 合伙人 #3 的 15% | 81587.005473925281523370 | 20745.257012367242155497 |
+
+运行 `make scenarios-chat` 时，群主用身份 #1 激活同名自管群聊，#1、#2 和 #3 各发一条关于社群指南的讨论消息。首次写入需要交易触发出块模式，到下阶段首块还需至少 5 个区块。再次运行只读核对前 3 条消息的发言者和原文。
+
+用 `make phase PORT=8571` 查看当前阶段、剩余区块和出块模式。手动推进后运行 `make phase-auto PORT=8571` 恢复有交易才出块。暂停、定时调速、精确进入下一阶段和实测 `Phase.sync()` 校准的命令见[本机阶段控制](PHASE.md)。
 
 ## 7. 链接库
 
@@ -342,8 +383,24 @@ make stop PORT=8580
 验证会检查全部 39 个导出合约条目（34 个协议合约及五个链接库）是否具有运行时代码，并记录 Keccak-256 指纹；随后核对 Router、Factory、Token、Stake、Executor、群聊和空投合约的地址绑定，以及部署 JSON 中的配置值是否与链上一致。初始数据检查覆盖成员身份、代币与 LP 余额、交易对储备、空投快照与份额、铸造起始轮、创世快照 URI、初始账户 ETH 余额和 `Multicall3.getBlockNumber()`。具体断言以 [`script/verify.sh`](script/verify.sh) 为准。指纹用于识别实际部署字节，不会自动与本地构建产物比较。
 
 > 验证报告记录当前运行的端口、复现模式、区块高度和观测结果，并写入本地忽略文件 `$EXPORT_DIR/VERIFIED.md`。已提交的 `export/deployments/anvil31337_dev.json` 保留该配置的规范 `rpcUrl`（`http://127.0.0.1:8545`）。在全新链上使用相同源码和配置，可以复现相同地址和部署区块高度。
->
-> 前端 e2e 套件通过 bootstrap 启动 `PORT=8555`，部署产物写入 `.anvil/8555/export/`，单次运行报告也保留在该端口的本地导出目录。
+
+### 前端端到端测试
+
+首次联调时，在 `anvil/` 按顺序准备独立链、[分账与群聊场景](#链群行动与合伙分账)。已有完整场景时保留运行中的节点，直接同步对应端口的导出。
+
+```bash
+# 在 anvil/ 中，首次准备空闲的 8571
+make bootstrap PORT=8571
+make scenarios scenarios-chat PORT=8571
+
+# 在相邻的 interface-dev/ 中，同步本次部署和场景轮次
+cd ../interface-dev
+pnpm sync:anvil -- ../anvil/.anvil/8571/export
+pnpm e2e
+```
+
+`pnpm e2e` 启动前端开发服务，默认连接运行中的 `http://127.0.0.1:8571`。Playwright 串行运行用例，写入链上数据的用例在开始时创建快照，结束时回退快照并恢复原出块模式。测试期间请让这条链由测试套件独占。部署和场景一致时，再次测试可直接运行 `pnpm e2e`。使用其他独立端口时，同步该端口的导出，并指定相应的 `LOVE20_RPC`，例如 `LOVE20_RPC=http://127.0.0.1:8566 pnpm e2e`。
+
 ---
 
 ## 11. 重新运行
@@ -365,8 +422,6 @@ make bootstrap PORT=8556
 cast block-number --rpc-url http://127.0.0.1:8556
 make stop PORT=8556
 
-# 前端 e2e 套件也会在 8555 执行相同流程：`pnpm e2e` 启动一次并复用该链
-
 # 查询链上状态
 cast call $PHASE 'currentPhase()(uint256)' --rpc-url http://127.0.0.1:8545
 cast call $MEMBER_NFT 'balanceOf(address)(uint256)' 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 --rpc-url http://127.0.0.1:8545
@@ -384,7 +439,7 @@ make stop && make clean && make bootstrap
 sha256sum /tmp/anvil-1.json export/deployments/anvil31337_dev.json   # 两个摘要应相同
 ```
 
-前端只通过 `pnpm sync:anvil` 消费导出（详见前端 ADR-0004 §6），不会手工编辑地址簿。部署者 nonce 也不得手动设置。
+重新部署后，按[前端端到端测试](#前端端到端测试)的步骤生成场景并同步最新导出。地址簿由部署交易生成，部署者 nonce 也不得手动设置。
 
 ---
 
@@ -404,7 +459,8 @@ sha256sum /tmp/anvil-1.json export/deployments/anvil31337_dev.json   # 两个摘
 
 ```text
 anvil/
-├── Makefile                     script/local.sh 的轻量封装
+├── Makefile                     部署、场景和阶段控制命令入口
+├── PHASE.md                     出块模式、阶段推进与同步校准示例
 ├── foundry.toml                 solc 0.8.37/osaka/200、allow_paths、fs_permissions、禁用元数据
 ├── remappings.txt               兄弟仓库 remapping（通过 .siblings/ 符号链接）
 ├── siblings.lock                `make bootstrap PINNED=1` 使用的固定提交（每个兄弟仓库各含来源地址和提交摘要）
@@ -422,6 +478,9 @@ anvil/
 │   └── seed.params              成员数量、流动性、ETH 配置
 ├── script/
 │   ├── local.sh                 流程编排（preflight|fixture|anvil|stop|multicall3|libraries|deploy|seed|export|verify|build|clean|bootstrap）
+│   ├── phase.mk                 make phase 和各项阶段控制命令
+│   ├── phase.py                 独立测试链的阶段查询、出块控制和校准实验
+│   ├── scenarios.py             生成或核对链群行动、合伙分账和群聊场景
 │   ├── pin-siblings.sh          make pin / pin-status / unpin / pin-lock（见“固定兄弟仓库”）
 │   ├── DeployLibraries.s.sol    先部署链接目标库
 │   ├── DeployLocal.s.sol        WETH + UniswapV2 + Core（含 AirdropDistributor）+ Action + 链上群聊
@@ -452,7 +511,7 @@ anvil/
 | `fixture entry is not claimable`（`make seed`） | 此部署已运行过 seed。需要新的部署时运行 `make deploy && make seed`。 |
 | `vm.getCode: multiple matching artifacts found` | `.siblings/` 符号链接缺失，Foundry 因此将兄弟仓库文件重复编译。运行 `make preflight` 重建链接，然后运行 `make clean`。 |
 | 验证报错 `no code at …` | `make deploy` 之后链被重置或重启。请重新运行 `make bootstrap`（若使用非默认端口，添加 `PORT=`）。 |
-| `no .anvil/8555/anvil.pid - was the chain started by this repo?` | e2e 链的运行记录缺失。请检查 `lsof -nP -iTCP:8555`。若无进程监听，前端的 `pnpm e2e` 会启动新链。不要将 e2e 指向 8545。 |
+| `cannot verify this repo's Anvil on 127.0.0.1:8571 using .anvil/8571/anvil.pid` | 用 `lsof -nP -iTCP:8571` 检查监听进程和 PID 记录。端口空闲时，按[前端端到端测试](#前端端到端测试)重新部署、写入场景并同步导出，再运行 `pnpm e2e`。 |
 
 ## 15. 致谢
 

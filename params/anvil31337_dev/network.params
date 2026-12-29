@@ -26,7 +26,7 @@ ANVIL_HOST=127.0.0.1
 ANVIL_PORT=8545
 # 8545 is the developer's canonical "human" chain: a browser wallet is connected to it, so
 # automated runs must never bootstrap, snapshot or revert it. Ports are parameterised so a second
-# chain can coexist: `make bootstrap PORT=8555` (the frontend e2e suite does this) moves ANVIL_PORT
+# chain can coexist: `make bootstrap PORT=8555` moves ANVIL_PORT
 # and every derived RPC URL together, and keeps its runtime, Foundry output and export in `.anvil/8555/`.
 ANVIL_BLOCK_TIME=1
 ANVIL_ACCOUNTS=20

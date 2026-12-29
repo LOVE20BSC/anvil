@@ -8,6 +8,7 @@
 #   preflight    tool + sibling + artifact checks, no chain interaction
 #   fixture      (re)generate the selected chain's airdrop snapshot
 #   anvil        start anvil with params/anvil31337_dev/network.params, or reuse a healthy one
+#   check-owner PORT  verify a local test node's PID record without contacting it
 #   stop         stop the anvil started by this repo (pid file in .anvil/, or .anvil/<port>/ for
 #                a non-default port; 8545 stays in the historical flat layout)
 #   fresh        assert deployer nonce 0 + no Multicall3 (bootstrap also requires block 0)
@@ -364,6 +365,21 @@ pid_matches_recorded_anvil() {
     current_identity="$(process_start_identity "$pid")" || return 1
     [ "$current_identity" = "$recorded_identity" ] || return 1
     process_matches_anvil_endpoint "$pid"
+}
+
+# Reuse stop's ownership check for test controls. Avoid load_params here: even a status
+# query must neither create directories nor derive a deployment key.
+cmd_check_owner() {
+    local ANVIL_PORT="${1:-}" ANVIL_HOST=127.0.0.1 CHAIN_ID=31337
+    if ! [[ "$ANVIL_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$ANVIL_PORT" -gt 65535 ] \
+        || [ "$ANVIL_PORT" = "$DEFAULT_ANVIL_PORT" ]; then
+        die "select an explicit local test port other than $DEFAULT_ANVIL_PORT"
+    fi
+    local record=".anvil/$ANVIL_PORT/anvil.pid" pid host port identity extra
+    if [ ! -f "$record" ] || ! read -r pid host port identity extra <"$record" \
+        || [ -n "$extra" ] || ! pid_matches_recorded_anvil "$pid" "$host" "$port" "$identity"; then
+        die "cannot verify this repo's Anvil on 127.0.0.1:$ANVIL_PORT using $record"
+    fi
 }
 
 remove_pid_record_if_matches() {
@@ -971,6 +987,7 @@ main() {
         preflight) cmd_preflight ;;
         fixture) cmd_fixture ;;
         anvil) cmd_anvil ;;
+        check-owner) cmd_check_owner "${2:-}" ;;
         stop) cmd_stop ;;
         fresh) cmd_fresh ;;
         multicall3) cmd_multicall3 ;;

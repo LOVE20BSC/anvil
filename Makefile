@@ -33,6 +33,8 @@ export ANVIL_HOST := $(HOST)
 endif
 export PROFILE
 
+include script/phase.mk
+
 # PINNED=0 (the default) is the live sibling checkouts; PINNED=1 is .siblings-pinned/ (make pin).
 # Exported so script/local.sh can branch on it for `make bootstrap PINNED=1`, exactly like PORT.
 PINNED ?= 0
@@ -63,7 +65,11 @@ help:
 	@echo "  make stop          stop the anvil this repo started (default port; non-default .anvil/<port>/)"
 	@echo "  make clean         stop this repo's anvil; remove the selected port's build, export and runtime state"
 	@echo ""
-	@echo "  make bootstrap PORT=8555    run on another port (e2e chain; all output in .anvil/8555/)"
+	@echo "  make bootstrap PORT=8571    start an isolated chain with output in .anvil/8571/"
+	@echo "  make scenarios PORT=8571    prepare six member roles, actions, votes and partner rewards"
+	@echo "  make scenarios-chat PORT=8571   activate the group chat and post three messages"
+	@echo "  make scenarios-check PORT=8571  reconcile the on-chain scenario"
+	@echo "  make phase PORT=8571        inspect phases and mining (see PHASE.md for controls)"
 	@echo "  EXPORT_DIR=\"\$$PWD/export\" make bootstrap PORT=8698"
 	@echo "                              publish that run's export into the default export/ (README §5)"
 	@echo ""
@@ -139,3 +145,14 @@ unpin:
 
 pin-lock:
 	@bash script/pin-siblings.sh relock
+
+.PHONY: scenarios scenarios-check
+scenarios:
+	@python3 script/scenarios.py
+
+scenarios-check:
+	@python3 script/scenarios.py --check
+
+.PHONY: scenarios-chat
+scenarios-chat:
+	@python3 script/scenarios.py --chat
