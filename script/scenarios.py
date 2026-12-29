@@ -13,6 +13,8 @@ from phase import PhaseChain
 
 
 UNIT = 10**18
+# Leave completed historical rounds available for the client's lookback queries.
+FIRST_SCENARIO_ROUND = 9
 OWNER, MEMBER, PROVIDER, PARTNER, GOVERNOR, VERIFIER = range(1, 7)
 ROLES = {
     "partner": PARTNER, "member": MEMBER, "owner": OWNER,
@@ -313,6 +315,11 @@ class Scenarios:
               "The scenario requires a fresh local bootstrap with five members and no proposals")
         self.output.unlink(missing_ok=True)  # Clean up a previous instance on the same port.
         with self.rollback_on_error():
+            self.chain.pause()
+            height, _ = self.chain.head()
+            start, _ = self.chain.phase_info(FIRST_SCENARIO_ROUND - 1, height)
+            if height < start:
+                self.chain.mine(start - height)
             self.chain.next()
             self.chain.auto()
             business_round = self.chain.call("currentPhase()(uint256)")

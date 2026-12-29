@@ -10,7 +10,7 @@ make bootstrap
 --code-size-limit 100000 --base-fee 1000000000`（参数见
 [`params/anvil31337_dev/network.params`](params/anvil31337_dev/network.params)；bootstrap 以 automine 模式启动，验证后再开启定时挖矿，详见 §2）。
 
-端口通过 `PORT=…` / `ANVIL_PORT=…` 设置。**8545 是默认的“人工链”**，开发者的浏览器钱包可能连接在这条链上，自动化任务不得访问或操作它。前端 `pnpm e2e` 默认复用 **8571** 上已部署并写入场景的隔离链。首次运行请先[准备前端测试场景](#前端端到端测试)。
+端口通过 `PORT=…` / `ANVIL_PORT=…` 设置。**8545 是默认的“人工链”**，开发者的浏览器钱包可能连接在这条链上，自动化任务不得访问或操作它。前端 `pnpm e2e` 默认复用 **8614** 上已部署并写入场景的隔离链。首次运行请先[准备前端测试场景](#前端端到端测试)。
 
 默认端口 8545 的 PID 和日志保存在 `.anvil/`，Foundry 输出保存在 `out/`、`cache/` 和 `broadcast/`，导出文件保存在 `export/`。其他端口的运行文件、夹具、Foundry 输出和导出文件都保存在 `.anvil/<port>/` 下。例如，`make stop PORT=8555` 和 `make clean PORT=8555` 只影响 8555 上的部署。
 
@@ -139,7 +139,7 @@ Python 回归测试核对 `export/` 中的合约和[链接库](#7-链接库)地�
 ```text
 export/
 ├── deployments/anvil31337_dev.json    前端地址簿
-├── abis/<Contract>.json               从本次部署产物导出的 25 个 ABI 数组
+├── abis/<Contract>.json               从本次部署产物导出的 34 个 ABI 数组
 ├── airdrop/anvil31337_dev.json        含证明的快照（fixtures/airdrop/… 的副本）
 └── VERIFIED.md                        本地生成的单次验证报告（Git 忽略）
 ```
@@ -241,7 +241,7 @@ make scenarios scenarios-chat PORT=8571
 make scenarios-check PORT=8571
 ```
 
-[场景脚本](script/scenarios.py) 使用 Anvil 的公开本地账户通过真实交易写入。首次运行要求创世社区尚无提案且已有五个初始成员。治理者向第六个账户转账供其铸造成员身份和质押，另外五份空投仍可领取。交易失败时脚本回退本次场景的快照并恢复原出块模式。成功后切换到有交易才出块的模式，空闲时停在原阶段。重复执行会读取并核对已经生成的场景。
+[场景脚本](script/scenarios.py) 使用 Anvil 的公开本地账户通过真实交易写入。首次运行要求创世社区尚无提案且已有五个初始成员。脚本读取 Phase 的阶段起点，从第 9 轮开始写入场景，保留历史查询所需的已完成轮次。若已进入第 9 阶段或之后，则从下一阶段开始。治理者向第六个账户转账供其铸造成员身份和质押，另外五份空投仍可领取。交易失败时脚本回退本次场景的快照并恢复原出块模式。成功后切换到有交易才出块的模式，空闲时停在原阶段。重复执行会读取并核对已经生成的场景。
 
 `.anvil/8571/export/scenarios.json` 仅记录链 ID、部署区块、历史业务轮 `round` 和六个角色各自的 `id`、地址、成员编号和链上名称。成员 #1 是链群主，#2 是行动者，#3 提供体验代币并参与合伙，#4 是主合伙人，#5 参与治理，#6 是公共验证者。
 
@@ -389,17 +389,17 @@ make stop PORT=8580
 首次联调时，在 `anvil/` 按顺序准备独立链、[分账与群聊场景](#链群行动与合伙分账)。已有完整场景时保留运行中的节点，直接同步对应端口的导出。
 
 ```bash
-# 在 anvil/ 中，首次准备空闲的 8571
-make bootstrap PORT=8571
-make scenarios scenarios-chat PORT=8571
+# 在 anvil/ 中，首次准备空闲的 8614
+make bootstrap PORT=8614
+make scenarios scenarios-chat PORT=8614
 
 # 在相邻的 interface-dev/ 中，同步本次部署和场景轮次
 cd ../interface-dev
-pnpm sync:anvil -- ../anvil/.anvil/8571/export
+pnpm sync:anvil -- ../anvil/.anvil/8614/export
 pnpm e2e
 ```
 
-`pnpm e2e` 启动前端开发服务，默认连接运行中的 `http://127.0.0.1:8571`。Playwright 串行运行用例，写入链上数据的用例在开始时创建快照，结束时回退快照并恢复原出块模式。测试期间请让这条链由测试套件独占。部署和场景一致时，再次测试可直接运行 `pnpm e2e`。使用其他独立端口时，同步该端口的导出，并指定相应的 `LOVE20_RPC`，例如 `LOVE20_RPC=http://127.0.0.1:8566 pnpm e2e`。
+`pnpm e2e` 启动前端开发服务，默认连接运行中的 `http://127.0.0.1:8614`。Playwright 串行运行用例，写入链上数据的用例在开始时创建快照，结束时回退快照并恢复原出块模式。测试期间请让这条链由测试套件独占。部署和场景一致时，再次测试可直接运行 `pnpm e2e`。使用其他独立端口时，同步该端口的导出，并指定相应的 `LOVE20_RPC`，例如 `LOVE20_RPC=http://127.0.0.1:8566 pnpm e2e`。
 
 ---
 
