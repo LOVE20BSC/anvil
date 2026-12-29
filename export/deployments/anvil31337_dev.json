@@ -306,15 +306,22 @@
   },
   "provenance": {
     "abiSha256": {
+      "AdminBanSource": "914511af2c093c50fc0526781cde44554aa297749107cf4599273df6fa5d0ed4",
       "AirdropDistributor": "f1f925f66d1d4d3d5e90e09821121b92673aa3ff63af930810202238414a8264",
       "BatchTransfer": "9184f987343809463cff9afdcf19e35e726fae3c06f3d3c367ba4a318ecd0c83",
-      "GroupActionExecutor": "e084cc9deef3d458418629f180809234e99f9bc2986d96963cd76703a4021d85",
+      "GovVotedBanSource": "58e72ab843baadeefb41534cea59d8607b727234d176ea7e7345670a7b692019",
+      "GroupActionExecutor": "ef77393993b21364d482b06d2a99f1a9a59d93bd1df9b47f7f65ee3557d3474b",
       "GroupActionGovManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
       "GroupActionMainManager": "e0209a2f994a532ecdc07f7b6058adbe45eba8cac83ef8909a5945fc5b3dbb3a",
+      "GroupAdmin": "067f27417d47dc28c0d320a7def2b7a59a88cdff84ef281a149fdc68abee529b",
       "GroupChat": "6e5c7cfa85e5fe8dbc19c459ccc6f0c1d6b26dcf7d050fd45d3174bcda0e7f44",
+      "GroupChatBanList": "a282fcb8a644a0c4f2b4302e76b9bc36bb2626dbd5213a807bfd2f0decc6ebdf",
       "GroupJoin": "e413cbcc29e3355e7993400442367b91d65cf26e59782fc3329d7ad1c9dbc5c4",
+      "GroupJoinScopeSource": "923ed76500aa9d155f490f7b61d84b19e93ed1cb7de9921d7e3e933e232382f6",
       "GroupManager": "8725979e0530a9d0395ef46dddac81cb7bc4d859c09e5f21fddf43b5bc9130d4",
+      "GroupMember": "fe0068173e1a52b085f3c481d8161b63f571a44a08ccf0cc2948d921cd1f7e3f",
       "GroupMemberRelation": "010714893f8acf60f0ecbe8bcc8a148952d74f88bf963fc15f303507e3375a81",
+      "GroupMemberScopeSource": "2729a80fea50e21ee36edeb8290f98ab21471b212f5c958b4282e3c5aaf19627",
       "GroupServiceExecutor": "4ca039ea7927ef1cd18425d85beba229e626c56537e647f5ab34922e82c9adb5",
       "LOVE20Hub": "9e84337cd1538b418613be9a8374aa14ef5cf00eccd28cf9006081f17b640243",
       "LOVE20Token": "1088d5389d3785ae27a6d51c530fce4e9e19b8b9944bd3fd041c4716121b08a1",
@@ -326,6 +333,8 @@
       "Phase": "5d7fa8ccfc2a16973269e55b7bba3082925cbe8b22f210b6fb0571013ba05878",
       "Stake": "eb43171a66e980b306f04ac76e0a43bf0687c2fd6b790b2892312cc9c4cd3d62",
       "Submit": "4df82823722746991950de4f3685f90a0b6b01afb6ac28b1bc90585d6807b499",
+      "TokenGovManager": "cd9e97184867172150e0886f353ca4cf00e5bcb7b63c217e76c6dff06aab7cde",
+      "TokenMainManager": "cd9e97184867172150e0886f353ca4cf00e5bcb7b63c217e76c6dff06aab7cde",
       "UniswapV2Factory": "a9717b5e2fa0e2a49378866215b490b24bdbe3fb932df35088f10e0be0b10f02",
       "UniswapV2Pair": "126156019b12f1328d6aade267b9b2288d7625c14c03efd6cfb7357bd9067fc5",
       "UniswapV2Router02": "af6a8870c4199c40786d3a57df60f41a5f4bc99ff15f954ad898099de703b040",
@@ -339,15 +348,15 @@
     },
     "repos": {
       "action": {
-        "commit": "a2a649a877eb4d639e27f2110175021dfe1d0c48",
+        "commit": "f78bb2433c69f8b3016991c3bd8eec901834c087",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "bf16b5dd94f59a458ba556f9eb6b9d584a6bfe74",
+        "commit": "263c0403d38ea4816ad342f1bc375fbe128fb1a0",
         "kind": "commit"
       },
       "core": {
-        "commit": "aac934a9a72c36800a23162ac299018b4a1fecfe",
+        "commit": "8f7c9bc311379f72a91855b247e764b19b44bd64",
         "kind": "commit"
       },
       "dex": {
@@ -355,7 +364,7 @@
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "c7ecfb28a4821f146e362e7dbd88223f0d89f455",
+        "commit": "3932946ae22f2e8849bd13ce6a196769d21c0896",
         "kind": "commit"
       },
       "libs": {
@@ -363,7 +372,7 @@
         "kind": "commit"
       },
       "periphery": {
-        "commit": "9161cf019a213c1cae8d7844ab913580ad395f12",
+        "commit": "f4520e91597e3f346aa396597d88e61aa61bf483",
         "kind": "commit"
       },
       "tools": {
