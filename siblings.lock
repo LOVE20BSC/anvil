@@ -25,7 +25,7 @@
     },
     "action": {
       "url": "https://github.com/LOVE20BSC/action.git",
-      "sha": "f78bb2433c69f8b3016991c3bd8eec901834c087"
+      "sha": "9632bd19b372d3bfa47ead0b801d5b0902e2b68d"
     },
     "group-chat": {
       "url": "https://github.com/LOVE20BSC/group-chat.git",
