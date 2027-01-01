@@ -270,15 +270,15 @@
     "MEMBER_MULTIPLIER": "10",
     "PHASE_ADJUST_THRESHOLD": "100000000000000000",
     "PHASE_ORIGIN_BLOCKS": "1",
-    "PHASE_ORIGIN_PHASE_BLOCKS": "120",
+    "PHASE_ORIGIN_PHASE_BLOCKS": "33",
     "PHASE_SYNC_OBSERVATION_LIMIT": "10",
-    "PHASE_TARGET_SECONDS": "120",
+    "PHASE_TARGET_SECONDS": "300",
     "PROMISED_WAITING_PHASES_MAX": "100",
     "PROMISED_WAITING_PHASES_MIN": "1",
-    "PROPOSAL_REWARD_MIN_VOTE_RATIO": "50000000000000000",
+    "PROPOSAL_REWARD_MIN_VOTE_RATIO": "30000000000000000",
     "ROUND_REWARD_GOV_RATIO": "500000000000000",
     "ROUND_REWARD_PROPOSAL_RATIO": "500000000000000",
-    "SUBMIT_MIN_RATIO": "5000000000000000",
+    "SUBMIT_MIN_RATIO": "3000000000000000",
     "SWAP_FEE_FOR_LP_RATIO": "3000000000000000",
     "SWAP_FEE_FOR_PROTOCOL_RATIO": "0",
     "TOKEN_NAME": "TestLOVE20@TestWETH",
@@ -297,8 +297,8 @@
   "network": "anvil31337_dev",
   "params": {
     "phaseOriginBlocks": 1,
-    "phaseOriginPhaseBlocks": 120,
-    "phaseTargetSeconds": 120,
+    "phaseOriginPhaseBlocks": 33,
+    "phaseTargetSeconds": 300,
     "seedAccountCount": 10,
     "seedMemberCount": 5,
     "tokenName": "TestLOVE20@TestWETH",
@@ -352,7 +352,7 @@
         "kind": "commit"
       },
       "anvil": {
-        "commit": "a96f716c2f391f882cc01983569873e73070ba77",
+        "commit": "059cb737ae1eafe7d719c660af683a252e13eece",
         "kind": "commit"
       },
       "core": {

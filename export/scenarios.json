@@ -1,0 +1,43 @@
+{
+  "chainId": 31337,
+  "deployBlock": 36,
+  "round": "9",
+  "roles": [
+    {
+      "id": "partner",
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "memberId": "4",
+      "name": "Test合伙人"
+    },
+    {
+      "id": "member",
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "memberId": "2",
+      "name": "Test行动者"
+    },
+    {
+      "id": "owner",
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "memberId": "1",
+      "name": "Test链群主"
+    },
+    {
+      "id": "provider",
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "memberId": "3",
+      "name": "Test体验代币提供者"
+    },
+    {
+      "id": "governor",
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "memberId": "5",
+      "name": "Test治理者"
+    },
+    {
+      "id": "verifier",
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "memberId": "6",
+      "name": "Test公共验证者"
+    }
+  ]
+}
