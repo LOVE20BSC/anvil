@@ -84,7 +84,9 @@ class PhaseTest(unittest.TestCase):
         chain.next()
         self.assertEqual(chain.head()[0], state["nextStartBlock"])
         self.assertEqual(chain.mode(), ("manual", None))
-        for seconds, expected in [(2, 60), (1, 120), (3, 40), (121, 1)]:
+        target = state["targetSeconds"]
+        for seconds in (2, 1, 3, target + 1):
+            expected = max(1, target // seconds)
             state = chain.sync(seconds, sample=True)
             self.assertEqual(state["nextPhaseBlocks"], expected)
             self.assertGreater(state["lastSync"]["elapsedBlocks"], state["phaseBlocks"])

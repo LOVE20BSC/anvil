@@ -306,12 +306,15 @@ for action_manager in "$GROUP_ACTION_MAIN_MANAGER" "$GROUP_ACTION_GOV_MANAGER"; 
 done
 
 # ------------------------------------------------------------------------------------------------
-# 4. phase (must be 1 on a fresh bootstrap; a long-running local chain may be higher)
+# 4. Phase timing and governance thresholds
 # ------------------------------------------------------------------------------------------------
 current_phase="$(call "$PHASE" 'currentPhase()(uint256)')"
 check_gt "Phase.currentPhase()" "0" "$current_phase"
 check "Phase.ORIGIN_PHASE_BLOCKS()" "$PHASE_ORIGIN_PHASE_BLOCKS" "$(call "$PHASE" 'ORIGIN_PHASE_BLOCKS()(uint256)')"
 check "Phase.TARGET_SECONDS()" "$PHASE_TARGET_SECONDS" "$(call "$PHASE" 'TARGET_SECONDS()(uint256)')"
+check "Submit.SUBMIT_MIN_RATIO()" "$SUBMIT_MIN_RATIO" "$(call "$SUBMIT" 'SUBMIT_MIN_RATIO()(uint256)')"
+check "Mint.PROPOSAL_REWARD_MIN_VOTE_RATIO()" "$PROPOSAL_REWARD_MIN_VOTE_RATIO" \
+    "$(call "$MINT" 'PROPOSAL_REWARD_MIN_VOTE_RATIO()(uint256)')"
 check "GroupChat.currentPhase()" "$current_phase" "$(call "$GROUP_CHAT" 'currentPhase()(uint256)')"
 
 # ------------------------------------------------------------------------------------------------

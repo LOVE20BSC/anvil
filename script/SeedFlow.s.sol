@@ -35,8 +35,7 @@ interface IUniswapV2PairView {
 /// transactions - no `deal`, no `anvil_setStorageAt`, no state forgery):
 ///
 ///   1. ETH top-up: every seeded account is brought to at least SEED_ETH_PER_ACCOUNT, which is the
-///      *spendable* balance the chain hands a developer - it is not a closing balance. The account at
-///      SEED_LIQUIDITY_MEMBER_INDEX gets a higher target: SEED_ETH_PER_ACCOUNT plus the
+///      *spendable* balance the chain hands a developer - it is not a closing balance. The first account gets a higher target: SEED_ETH_PER_ACCOUNT plus the
 ///      SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT it is about to wrap into WETH and stake, plus a fixed
 ///      SEED_GAS_ALLOWANCE for the transactions it signs afterwards. Without that, step 4 would spend
 ///      the very ETH step 1 just handed over and the final assertions could never hold. anvil already
@@ -47,9 +46,8 @@ interface IUniswapV2PairView {
 ///      as in production: claimable = balanceOf(distributor) * share / remainingShare(token). The
 ///      distributor only accepts claims from claimableFromRound onwards, so script/local.sh mines
 ///      up to that round before running this step (and runSeed fails loudly if it is still early).
-///   3. MemberNFT mint: every seeded account mints an identity (the name gets the protocol's "Test"
-///      prefix), paying and burning the root-token mint cost.
-///   4. Liquidity: SEED_LIQUIDITY_MEMBER_INDEX wraps ETH into WETH, approves Stake for both tokens and
+///   3. The first account mints all named identities and pays their mint costs.
+///   4. The same account wraps ETH into WETH, approves Stake for both tokens and
 ///      calls Stake.stakeLiquidity(...). The transaction funds the pair and gives the member governance
 ///      power equal to their liquidity-stake shares times the promised waiting phases. The profile
 ///      defaults to one phase, so the seeded member can vote and submit immediately.
@@ -79,7 +77,7 @@ contract SeedFlow is Script {
         string mnemonic;
         uint256 startIndex;
         uint256 memberCount;
-        string namePrefix;
+        string[] memberNames;
         uint256 liquidityMemberIndex;
         uint256 liquidityTokenAmount;
         uint256 liquidityParentTokenAmount;
@@ -97,14 +95,8 @@ contract SeedFlow is Script {
     ///      anchored to block.timestamp so it never starts in the past.
     uint256 public constant SEED_STAKE_DEADLINE = 20 minutes;
 
-    /// @dev ETH held back on top of the liquidity member's funding target for the gas IT signs after
-    ///      step 1: AirdropDistributor.claim, token approve, MemberNFT.mint, token approve + WETH
-    ///      approve, WETH.deposit (the wrap) and Stake.stakeLiquidity - seven transactions. Measured on
-    ///      the verified low-balance run: 1,335,352 gas for that account; at the ~99 gwei gas price
-    ///      forge uses for the local broadcast that is 0.1322 ETH, so 0.2 ether leaves ~50% headroom.
-    ///      It is a fixed allowance, not a gas estimate: the funding target - and therefore the
-    ///      top-up amount - must stay the same on every run of the same chain.
-    uint256 public constant SEED_GAS_ALLOWANCE = 0.2 ether;
+    /// @dev Reserve gas for the shared wallet's claim, approvals, mints, wrap and stake.
+    uint256 public constant SEED_GAS_ALLOWANCE = 0.5 ether;
 
     function runSeed() external {
         SeedParams memory params = _loadParams();
@@ -136,23 +128,18 @@ contract SeedFlow is Script {
         _fundEth(deployerKey, deployer, entries, params);
         _checkSnapshotUri(addrs);
 
+        uint256 ownerKey = vm.deriveKey(params.mnemonic, uint32(params.startIndex));
         uint256[] memory memberIds = new uint256[](params.memberCount);
         for (uint256 i = 0; i < params.memberCount; i++) {
             uint256 key = vm.deriveKey(params.mnemonic, uint32(params.startIndex + i));
             address account = vm.addr(key);
             require(account == entries[i].account, "derived key does not match the snapshot account");
 
-            uint256 claimed = _claimAndMint(key, addrs, entries[i], params.namePrefix, i);
-            memberIds[i] = claimed;
+            _claim(key, addrs, entries[i]);
+            memberIds[i] = _mintMember(ownerKey, addrs, params.memberNames[i]);
         }
 
-        _stakeLiquidity(
-            vm.deriveKey(params.mnemonic, uint32(params.startIndex + params.liquidityMemberIndex)),
-            addrs,
-            memberIds[params.liquidityMemberIndex],
-            params
-        );
-
+        _stakeLiquidity(ownerKey, addrs, memberIds[params.liquidityMemberIndex], params);
         _assertSeedState(addrs, entries, memberIds, params);
     }
 
@@ -184,7 +171,7 @@ contract SeedFlow is Script {
         for (uint256 i = 0; i < params.memberCount; i++) {
             address account = entries[i].account;
             uint256 target =
-                seedEthTarget(params.ethPerAccount, params.liquidityParentTokenAmount, params.liquidityMemberIndex, i);
+                seedEthTarget(params.ethPerAccount, params.liquidityParentTokenAmount, 0, i);
             if (account.balance < target) {
                 uint256 topUp = target - account.balance;
                 (bool sent,) = account.call{value: topUp}("");
@@ -205,44 +192,30 @@ contract SeedFlow is Script {
     }
 
     // ------------------------------------------------------------------------------------------
-    // steps 2+3 - airdrop claim, member mint (both signed by the seeded account itself)
-    // ------------------------------------------------------------------------------------------
-    function _claimAndMint(
-        uint256 key,
-        Addresses memory addrs,
-        SnapshotEntry memory entry,
-        string memory namePrefix,
-        uint256 index
-    ) internal returns (uint256 memberId) {
+    // Each snapshot account signs its own claim.
+    function _claim(uint256 key, Addresses memory addrs, SnapshotEntry memory entry) internal {
         IAirdropDistributor distributor = IAirdropDistributor(addrs.airdropDistributor);
         uint256 claimable = distributor.claimableAmount(addrs.token, entry.account, entry.share, entry.proof);
         require(
             claimable != 0, "fixture entry is not claimable (wrong root, claim round not reached, or already claimed)"
         );
 
-        string memory name = string.concat(namePrefix, vm.toString(index));
-        uint256 cost = IMemberNFT(addrs.memberNFT).calculateMintCost(name);
-
         vm.startBroadcast(key);
         // The distributor pays msg.sender; the seeded account IS the claimer (no account argument).
         uint256 claimed = distributor.claim(addrs.token, entry.share, entry.proof);
         require(claimed == claimable, "claim amount differs from the quote");
 
+        vm.stopBroadcast();
+        require(distributor.isClaimed(addrs.token, entry.account), "airdrop claim not recorded");
+    }
+
+    function _mintMember(uint256 ownerKey, Addresses memory addrs, string memory name) internal returns (uint256) {
+        uint256 cost = IMemberNFT(addrs.memberNFT).calculateMintCost(name);
+        vm.startBroadcast(ownerKey);
         IERC20(addrs.token).approve(addrs.memberNFT, cost);
         (uint256 tokenId, uint256 actualCost) = IMemberNFT(addrs.memberNFT).mint(name);
         vm.stopBroadcast();
-
-        // Names are stored verbatim (core@72a1604 removed the protocol's Test prefix), and every
-        // seeded name is >= BYTES_THRESHOLD bytes, so the approved amount is exact. If that ever
-        // breaks, the mint reverts on allowance - and this require makes the reason obvious.
         require(actualCost == cost, "mint cost differed from calculateMintCost");
-
-        console2.log("  member:", entry.account);
-        console2.log("  member memberId:", tokenId);
-        console2.log("  member claimed:", claimed);
-        console2.log("  member mintCost:", actualCost);
-        require(IMemberNFT(addrs.memberNFT).balanceOf(entry.account) != 0, "member NFT not minted");
-        require(distributor.isClaimed(addrs.token, entry.account), "airdrop claim not recorded");
         return tokenId;
     }
 
@@ -291,7 +264,7 @@ contract SeedFlow is Script {
         require(totalLiquidityShares != 0, "Stake.totalLiquidityShares is zero");
 
         for (uint256 i = 0; i < params.memberCount; i++) {
-            require(IMemberNFT(addrs.memberNFT).balanceOf(entries[i].account) > 0, "seeded account has no MemberNFT");
+            require(IMemberNFT(addrs.memberNFT).ownerOf(memberIds[i]) == entries[0].account, "unexpected NFT owner");
             require(
                 IERC20(addrs.token).balanceOf(entries[i].account) > 0,
                 "seeded account holds no community tokens after claiming"
@@ -314,7 +287,6 @@ contract SeedFlow is Script {
         console2.log("  memberNFT totalSupply:", IMemberNFT(addrs.memberNFT).totalSupply());
         console2.log("  token totalSupply:", ILOVE20Token(addrs.token).totalSupply());
         console2.log("  phase:", IPhase(addrs.phase).currentPhase());
-        // memberIds is used only for ordering/logs; the require above already proves ownership.
         console2.log("  first seeded memberId:", memberIds[0]);
     }
 
@@ -325,7 +297,7 @@ contract SeedFlow is Script {
         params.mnemonic = vm.envString("SEED_MNEMONIC");
         params.startIndex = vm.envUint("SEED_ACCOUNT_START_INDEX");
         params.memberCount = vm.envUint("SEED_MEMBER_COUNT");
-        params.namePrefix = vm.envString("SEED_MEMBER_NAME_PREFIX");
+        params.memberNames = vm.envString("SEED_MEMBER_NAMES", ",");
         params.liquidityMemberIndex = vm.envUint("SEED_LIQUIDITY_MEMBER_INDEX");
         params.liquidityTokenAmount = vm.envUint("SEED_LIQUIDITY_TOKEN_AMOUNT");
         params.liquidityParentTokenAmount = vm.envUint("SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT");
@@ -333,7 +305,7 @@ contract SeedFlow is Script {
         params.ethPerAccount = vm.envUint("SEED_ETH_PER_ACCOUNT");
 
         require(bytes(params.mnemonic).length != 0, "SEED_MNEMONIC is empty");
-        require(bytes(params.namePrefix).length != 0, "SEED_MEMBER_NAME_PREFIX is empty");
+        require(params.memberNames.length >= params.memberCount, "missing seed member names");
         require(params.liquidityTokenAmount != 0, "SEED_LIQUIDITY_TOKEN_AMOUNT is zero");
         require(params.liquidityParentTokenAmount != 0, "SEED_LIQUIDITY_PARENT_TOKEN_AMOUNT is zero");
     }

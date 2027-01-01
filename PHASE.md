@@ -14,7 +14,7 @@ make phase PORT=8572
 | `make phase` 或 `make phase-status` | 查看阶段区间、剩余块数、下阶段预计长度、出块模式和最近校准。加 `JSON=1` 查看最近十条观测 |
 | `make phase-pause` | 暂停出块，新交易留在交易池 |
 | `make phase-auto` | 有交易才出块，空闲时阶段保持静止 |
-| `make phase-resume` | 恢复部署后的默认速度，每秒一块 |
+| `make phase-resume` | 恢复部署后的默认速度，每 9 秒一块 |
 | `make phase-speed SECONDS_PER_BLOCK=3` | 按实际时间每 3 秒出一块，间隔须为正整数 |
 | `make phase-mine BLOCKS=5` | 立即挖 5 块并打包待处理交易，省略 `BLOCKS` 时挖一块 |
 | `make phase-next` | 停在紧邻的下一阶段首块，核对高度和阶段 |
@@ -33,7 +33,7 @@ make phase-next PORT=8572 JSON=1
 make phase-auto PORT=8572
 ```
 
-下表取自一次本机实验，目标 120 秒、初始 120 块、调整阈值 10%。起始区块随暂停时机变化。
+下表取自旧配置下的一次本机实验，目标 120 秒、初始 120 块、调整阈值 10%。起始区块随暂停时机变化。
 
 | 秒/块 | 两个观测区块 | 区块差 / 时间差 | 同步阶段 | 该阶段 → 下一阶段块数 |
 | ---: | --- | --- | ---: | --- |

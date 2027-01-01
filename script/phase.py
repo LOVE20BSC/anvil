@@ -11,6 +11,8 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 
+from export import param_uint, parse_params_file
+
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = "anvil31337_dev"
 PRECISION = 10**18
@@ -21,6 +23,11 @@ def run(*args):
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or result.stdout.strip())
     return result.stdout
+
+
+def default_block_time():
+    params = parse_params_file(ROOT / "params" / PROFILE / "network.params")
+    return param_uint(params, "ANVIL_BLOCK_TIME")
 
 
 class PhaseChain:
@@ -288,7 +295,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     for action, description in {
         "status": "查询当前阶段与校准记录", "pause": "暂停所有自动出块",
-        "auto": "收到交易才出块", "resume": "恢复本机默认的 1 秒/块",
+        "auto": "收到交易才出块", "resume": "恢复配置的默认出块间隔",
     }.items():
         commands.add_parser(action, help=description)
     speed = commands.add_parser("speed", help="设置定时出块间隔")
@@ -317,7 +324,7 @@ def main():
                 elif args.action == "auto":
                     chain.auto()
                 elif args.action == "resume":
-                    chain.speed(1)
+                    chain.speed(default_block_time())
                 elif args.action == "speed":
                     chain.speed(args.seconds)
                 elif args.action == "mine":

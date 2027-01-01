@@ -9,7 +9,7 @@ import sys
 from contextlib import contextmanager
 
 from export import ZERO_ADDRESS, run_cast
-from phase import PhaseChain
+from phase import PhaseChain, default_block_time
 
 
 UNIT = 10**18
@@ -50,15 +50,15 @@ def tokens(amount):
 class Scenarios:
     def __init__(self, chain):
         self.chain = chain
+        self.seconds_per_block = default_block_time()
         self.addresses = {k: v["address"] for k, v in chain.deployment["contracts"].items()}
         self.token = self.addresses["LOVE20Token"]
         self.output = chain.export_dir / "scenarios.json"
         self.block = "latest"
         snapshot = json.loads((chain.export_dir / "airdrop/anvil31337_dev.json").read_text())
-        self.accounts = {i: entry["account"] for i, entry in enumerate(snapshot["entries"], 1)}
+        self.wallet = snapshot["entries"][0]["account"]
         unlocked = {address.lower() for address in chain.rpc("eth_accounts")}
-        for member in ROLES.values():
-            check(self.accounts[member].lower() in unlocked, f"Account #{member} missing from this Anvil")
+        check(self.wallet.lower() in unlocked, "Shared role wallet missing from Anvil")
 
     def read(self, contract, signature, *args):
         values = json.loads(run_cast(
@@ -67,34 +67,37 @@ class Scenarios:
         ))
         return values[0] if len(values) == 1 else values
 
-    def send(self, member, contract, signature, *args, value=0):
+    def send(self, contract, signature, *args, value=0):
+        # Automine would otherwise compress an entire round into a few seconds and
+        # cause Phase.sync to lengthen the next round during fixture creation.
+        _, timestamp = self.chain.head()
+        self.chain.rpc("evm_setNextBlockTimestamp", timestamp + self.seconds_per_block)
         result = run_cast(
             "send", self.addresses[contract], signature, *map(str, args), "--value", str(value),
-            "--unlocked", "--from", self.accounts[member], "--rpc-url", self.chain.rpc_url,
+            "--unlocked", "--from", self.wallet, "--rpc-url", self.chain.rpc_url,
             "--timeout", "20", "--json",
         )
         receipt = json.loads(result)
         check(int(receipt["status"], 16) == 1, f"{contract}.{signature} failed: {receipt['transactionHash']}")
 
-    def approve(self, member, spender, amount, token="LOVE20Token"):
-        self.send(member, token, "approve(address,uint256)", self.addresses[spender], amount)
+    def approve(self, spender, amount, token="LOVE20Token"):
+        self.send(token, "approve(address,uint256)", self.addresses[spender], amount)
 
     def prepare_roles(self):
         # Fund one additional identity without consuming the five unclaimed airdrop entries.
-        name = "Testdev-verifier"
+        name = "Test公共验证者"
         cost = int(self.read("MemberNFT", "calculateMintCost(string)(uint256)", name))
-        self.send(GOVERNOR, "LOVE20Token", "transfer(address,uint256)", self.accounts[VERIFIER], cost + 10000 * UNIT)
-        self.approve(VERIFIER, "MemberNFT", cost)
-        self.send(VERIFIER, "MemberNFT", "mint(string)", name)
-        self.approve(VERIFIER, GROUP, 100 * UNIT)
+        self.approve("MemberNFT", cost)
+        self.send("MemberNFT", "mint(string)", name)
+        self.approve(GROUP, 100 * UNIT)
 
         # The owner already has governance power from SeedFlow. Each proposal needs its own submitter.
         deadline = self.chain.head()[1] + 1200
         for member in (PROVIDER, PARTNER, GOVERNOR):
-            self.send(member, "WETH9", "deposit()", value=10 * UNIT)
-            self.approve(member, "Stake", 10 * UNIT, "WETH9")
-            self.approve(member, "Stake", 20000 * UNIT)
-            self.send(member, "Stake", "stakeLiquidity(address,uint256,uint256,uint256,uint256,uint256)",
+            self.send("WETH9", "deposit()", value=10 * UNIT)
+            self.approve("Stake", 10 * UNIT, "WETH9")
+            self.approve("Stake", 20000 * UNIT)
+            self.send("Stake", "stakeLiquidity(address,uint256,uint256,uint256,uint256,uint256)",
                       self.token, 20000 * UNIT, 10 * UNIT, 2, member, deadline)
 
     def propose(self, business_round):
@@ -117,54 +120,53 @@ class Scenarios:
         ]
         for member, (title, details, executor, data) in zip(PROPOSERS, proposals):
             body = f"({title},{details},{self.addresses[executor]},1,{data})"
-            self.send(member, "Submit", "submitNewProposal(address,uint256,(string,string,address,uint8,bytes),bytes,uint256)",
+            self.send("Submit", "submitNewProposal(address,uint256,(string,string,address,uint8,bytes),bytes,uint256)",
                       self.token, member, body, "0x", business_round)
         for action in (ACTION, OTHER_ACTION):
-            self.send(VERIFIER, GROUP, "joinVerifierCandidate(address,uint256,uint256,string)",
+            self.send(GROUP, "joinVerifierCandidate(address,uint256,uint256,string)",
                       self.token, action, VERIFIER, "核对贡献记录并公开评分")
 
     def vote(self, business_round):
         ballot = run_cast("abi-encode", "f(uint256)", str(VERIFIER)).strip()
-        self.send(GOVERNOR, "Vote", "vote(address,uint256,uint256[],uint256[],bytes[],uint256)",
+        self.send("Vote", "vote(address,uint256,uint256[],uint256[],bytes[],uint256)",
                   self.token, GOVERNOR, array(ACTION, OTHER_ACTION, SERVICE, OTHER_SERVICE),
                   array(40 * UNIT, 20 * UNIT, 25 * UNIT, 15 * UNIT), array(ballot, ballot, "0x", "0x"), business_round)
 
     def next_round(self, business_round):
-        self.chain.next()
+        self.chain.next(self.seconds_per_block)
         self.chain.auto()
         for proposal, member in enumerate(PROPOSERS, 1):
-            self.send(member, "Submit", "submit(address,uint256,uint256,bytes,uint256)",
+            self.send("Submit", "submit(address,uint256,uint256,bytes,uint256)",
                       self.token, member, proposal, "0x", business_round)
         self.vote(business_round)
 
     def participate(self):
-        self.approve(OWNER, "GroupManager", 200 * UNIT)
+        self.approve("GroupManager", 200 * UNIT)
         for action in (ACTION, OTHER_ACTION):
-            self.send(OWNER, "GroupManager", "activateGroup(address,uint256,uint256,string)",
+            self.send("GroupManager", "activateGroup(address,uint256,uint256,string)",
                       self.token, action, OWNER, "社群共建小组")
 
         def join(member, action, amount, record, provider=0):
-            self.send(member, "GroupJoin", "join(address,uint256,uint256,uint256,uint256,uint256,string[])",
+            self.send("GroupJoin", "join(address,uint256,uint256,uint256,uint256,uint256,string[])",
                       self.token, action, OWNER, member, amount * UNIT, provider, array(record))
 
-        self.approve(OWNER, "GroupJoin", 300 * UNIT)
-        self.approve(PROVIDER, "GroupJoin", 400 * UNIT)
-        self.approve(MEMBER, "GroupJoin", 80 * UNIT)
+        # ERC20 allowances are shared by the three participating NFTs.
+        self.approve("GroupJoin", (300 + 400 + 80) * UNIT)
         join(OWNER, ACTION, 300, "整理社群指南目录")
         join(PROVIDER, ACTION, 200, "校对指南并提供体验额度")
-        self.send(PROVIDER, "GroupJoin", "addProviderQuotas(address,uint256,uint256,uint256[],uint256[])",
+        self.send("GroupJoin", "addProviderQuotas(address,uint256,uint256,uint256[],uint256[])",
                   self.token, OWNER, PROVIDER, array(MEMBER), array(200 * UNIT))
         join(MEMBER, ACTION, 100, "撰写行动参与流程", PROVIDER)
         join(MEMBER, OTHER_ACTION, 80, "整理新成员提问和解答")
 
     def configure(self, shares):
         ratios = [percent * UNIT // 100 for percent in shares.values()]
-        self.send(OWNER, SERVICES, "setPartners(address,uint256,uint256,uint256[],uint256[])",
+        self.send(SERVICES, "setPartners(address,uint256,uint256,uint256[],uint256[])",
                   self.token, ACTION, OWNER, array(*shares), array(*ratios))
 
     def verify_actions(self, business_round):
         for action, scores in [(ACTION, array(100, 90, 95)), (OTHER_ACTION, array(100))]:
-            self.send(VERIFIER, GROUP, "submitOriginScores(address,uint256,uint256,uint256,uint256,uint256[],uint256)",
+            self.send(GROUP, "submitOriginScores(address,uint256,uint256,uint256,uint256,uint256[],uint256)",
                       self.token, action, VERIFIER, OWNER, 0, scores, business_round)
 
     def check_shares(self, business_round, expected):
@@ -249,7 +251,7 @@ class Scenarios:
         roles = []
         for role, member in ROLES.items():
             address = self.read("MemberNFT", "ownerOf(uint256)(address)", member)
-            check(address.lower() == self.accounts[member].lower(), f"Unexpected owner of member #{member}")
+            check(address.lower() == self.wallet.lower(), f"Unexpected owner of member #{member}")
             name = self.read("MemberNFT", "memberName(uint256)(string)", member)
             roles.append({"id": role, "address": address, "memberId": str(member), "name": name})
         return {
@@ -293,10 +295,10 @@ class Scenarios:
             check(state["mode"] == "auto", "Run make phase-auto on this port before seeding the chat")
             check(state["remainingBlocks"] > 1 + len(MESSAGES), "Too few blocks left in the current phase")
             with self.rollback_on_error():
-                self.send(OWNER, "GroupChat", "activateChat(uint256,address,address,address,address)",
+                self.send("GroupChat", "activateChat(uint256,address,address,address,address)",
                           OWNER, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS)
                 for sender, content in MESSAGES:
-                    self.send(sender, "GroupChat", "post(uint256,uint256,string,uint256[],bool,uint256)",
+                    self.send("GroupChat", "post(uint256,uint256,string,uint256[],bool,uint256)",
                               OWNER, sender, content, "[]", "false", 0)
                 self.check_chat()
         print(f"Verified chat #{OWNER}, {len(MESSAGES)} opening messages, block {self.chain.head()[0]}")
@@ -319,8 +321,8 @@ class Scenarios:
             height, _ = self.chain.head()
             start, _ = self.chain.phase_info(FIRST_SCENARIO_ROUND - 1, height)
             if height < start:
-                self.chain.mine(start - height)
-            self.chain.next()
+                self.chain.mine(start - height, self.seconds_per_block)
+            self.chain.next(self.seconds_per_block)
             self.chain.auto()
             business_round = self.chain.call("currentPhase()(uint256)")
             self.prepare_roles()
@@ -334,7 +336,7 @@ class Scenarios:
             self.next_round(business_round + 3)
             self.configure(CURRENT)
             self.send(
-                PROVIDER, SERVICES, "mintPartnerRewardBySourceActionIdByGroupId(address,uint256,uint256,uint256,uint256,uint256)",
+                SERVICES, "mintPartnerRewardBySourceActionIdByGroupId(address,uint256,uint256,uint256,uint256,uint256)",
                 self.token, business_round, SERVICE, ACTION, OWNER, PROVIDER,
             )
             self.reconcile(business_round, fresh=True)

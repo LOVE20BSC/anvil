@@ -10,9 +10,7 @@
 # predictions intact. The mapping is 1:1, so `grep vm.envUint core/script/deploy/DeployCore.s.sol`
 # explains any key here.
 #
-# Dev tuning: a phase is 120 blocks and anvil mines one block per second, so a phase is 2 minutes
-# and the full 4-phase round (vote -> verify -> reward -> join) takes ~8 minutes. That is short
-# enough to click through the frontend and long enough that the whole bootstrap stays inside phase 1.
+# 33 blocks at 9 seconds each give 297 seconds, closest to the 300-second target.
 
 # --- root token -----------------------------------------------------------------------------
 TOKEN_NAME=TestLOVE20@TestWETH
@@ -30,11 +28,10 @@ MEMBER_MULTIPLIER=10
 MEMBER_MAX_NAME_LENGTH=32
 
 # --- Phase ----------------------------------------------------------------------------------
-# currentPhase() = 1 + (block - ORIGIN_BLOCKS) / ORIGIN_PHASE_BLOCKS, so phase 1 starts at the first
-# block after deployment and `cast call currentPhase()` returns 1 for the whole bootstrap.
+# Phase 1 spans blocks 1–33. Phase 2 begins at block 34, during deployment.
 PHASE_ORIGIN_BLOCKS=1
-PHASE_ORIGIN_PHASE_BLOCKS=120
-PHASE_TARGET_SECONDS=120
+PHASE_ORIGIN_PHASE_BLOCKS=33
+PHASE_TARGET_SECONDS=300
 PHASE_ADJUST_THRESHOLD=1e17
 PHASE_SYNC_OBSERVATION_LIMIT=10
 
@@ -56,19 +53,18 @@ TOKEN_SYMBOL_LENGTH=6
 # exists in any repo; it cannot seed this chain. The value below is the fixture's actual root, which
 # is also the root in the frontend's committed public/airdrop snapshot.
 GENESIS_AIRDROP_MERKLE_ROOT=0x046a5d5357fd4da6986a88fb1e2baf3603375d2099ce9f46b9d6fbe333c6c404
-# The genesis claim start is an absolute protocol phase, not a delay. The bootstrap deploys in
-# phase 1 and the seed starts in phase 2, so genesis claims open at the start of round 2
+# The genesis claim start is an absolute protocol phase, not a delay. Genesis claims open in round 2
 # (script/local.sh mines the intervening blocks before `make seed` runs). Must be >= the current
 # phase at deployment and nonzero.
 GENESIS_AIRDROP_CLAIMABLE_FROM_ROUND=2
 
 # --- Mint (1e18 = 100%) ----------------------------------------------------------------------
-PROPOSAL_REWARD_MIN_VOTE_RATIO=5e16
+PROPOSAL_REWARD_MIN_VOTE_RATIO=3e16
 ROUND_REWARD_GOV_RATIO=5e14
 ROUND_REWARD_PROPOSAL_RATIO=5e14
 
 # --- Submit ----------------------------------------------------------------------------------
-SUBMIT_MIN_RATIO=5e15
+SUBMIT_MIN_RATIO=3e15
 
 # --- Stake -----------------------------------------------------------------------------------
 PROMISED_WAITING_PHASES_MIN=1

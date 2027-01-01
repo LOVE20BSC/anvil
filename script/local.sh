@@ -35,7 +35,7 @@
 # at block 0. `bootstrap` therefore refuses to reuse a chain: a dirty chain silently produces a
 # different address set (that is exactly how the old, non-reproducible book was created). It starts
 # anvil in automine mode (one transaction == one block, so even block numbers are deterministic),
-# verifies the whole stack, and only then enables the 1s interval mining the frontend expects.
+# verifies the whole stack, and only then enables the configured interval mining the frontend expects.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -426,7 +426,7 @@ terminate_pid_bounded() {
 
 # The bootstrap deploys in automine mode (one transaction == one block), which makes the exported
 # block numbers deterministic as well as the addresses. The frontend and the phase clock need the
-# profile's 1s interval mining, so it is switched on only AFTER export/verify. `make anvil` (the
+# profile's configured interval mining, so it is switched on only AFTER export/verify. `make anvil` (the
 # standalone developer chain) starts with it enabled immediately.
 enable_interval_mining() {
     if [ "${ANVIL_BLOCK_TIME:-0}" -gt 0 ] 2>/dev/null; then
@@ -838,7 +838,7 @@ cmd_deploy() {
 # seed
 # ------------------------------------------------------------------------------------------------
 # AirdropDistributor records the absolute claimableFromRound configured in core.params. The
-# bootstrap deploys in phase 1 and the seed runs immediately, so on this profile every claim would
+# seed may start before the configured claim round. In that case every claim would
 # revert ClaimRoundNotReached until phase 2. Mining the gap is chain control, not state forgery:
 # it is the local equivalent of waiting for the round. It happens AFTER the DeployLocal broadcast,
 # so the exported addresses/block numbers (read from that broadcast) are unchanged.
