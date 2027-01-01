@@ -56,19 +56,6 @@
   },
   {
     "type": "function",
-    "name": "MAX_PROVIDER_LAYERS",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "MEMBER_NFT_ADDRESS",
     "inputs": [],
     "outputs": [
@@ -3286,22 +3273,6 @@
       },
       {
         "name": "actionId",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "ProviderTraceDepthExceeded",
-    "inputs": [
-      {
-        "name": "traceDepth",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "maxTraceDepth",
         "type": "uint256",
         "internalType": "uint256"
       }
