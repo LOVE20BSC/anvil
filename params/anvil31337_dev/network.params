@@ -18,7 +18,7 @@
 # is exported for every forge/cast call. It is deliberately not a file key: overriding the port with
 # `make bootstrap PORT=8555` must move the RPC endpoint with it, and a second key could disagree.
 #
-# Anvil's interval RPC takes whole seconds. 20 BSC Fermi blocks x 450 ms = 9 seconds.
+# Anvil's interval RPC takes whole seconds. See core.params for the phase length.
 CHAIN_ID=31337
 ANVIL_HOST=127.0.0.1
 ANVIL_PORT=8545
@@ -26,7 +26,7 @@ ANVIL_PORT=8545
 # automated runs must never bootstrap, snapshot or revert it. Ports are parameterised so a second
 # chain can coexist: `make bootstrap PORT=8555` moves ANVIL_PORT
 # and every derived RPC URL together, and keeps its runtime, Foundry output and export in `.anvil/8555/`.
-ANVIL_BLOCK_TIME=9
+ANVIL_BLOCK_TIME=3
 ANVIL_ACCOUNTS=20
 ANVIL_BALANCE=10000
 ANVIL_GAS_LIMIT=60000000

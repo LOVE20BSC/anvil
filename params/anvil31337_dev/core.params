@@ -1,16 +1,14 @@
 # core — Phase / Launch / MemberNFT / Stake / Submit / Vote / Mint.
 #
-# OUR values. The sibling repos' anvil31337_dev/core.params is stale relative to their own
-# DeployCore.s.sol (it still carries DISTRIBUTOR_ADDRESS, which is now a runtime address) and the
-# previous frontend checkouts each hardcoded a different LAUNCH_COUNT_THRESHOLD_RATIO. Everything
-# below is passed explicitly to the contracts; nothing is inherited from those files.
+# DeployLocal passes these values explicitly. Keep the standalone Core profile at
+# core/script/network/anvil31337_dev/core.params aligned with the exported coreParams.
 #
 # Key names match the ones DeployCore.s.sol reads, because DeployLocal.s.sol reuses that repo's
 # deploy body (DeployCore._deployContracts) to keep the deployed order and the CREATE nonce
 # predictions intact. The mapping is 1:1, so `grep vm.envUint core/script/deploy/DeployCore.s.sol`
 # explains any key here.
 #
-# 33 blocks at 9 seconds each give 297 seconds, closest to the 300-second target.
+# 99 blocks at 3 seconds each preserve the 297-second local phase duration.
 
 # --- root token -----------------------------------------------------------------------------
 TOKEN_NAME=TestLOVE20@TestWETH
@@ -28,9 +26,9 @@ MEMBER_MULTIPLIER=10
 MEMBER_MAX_NAME_LENGTH=32
 
 # --- Phase ----------------------------------------------------------------------------------
-# Phase 1 spans blocks 1–33. Phase 2 begins at block 34, during deployment.
+# Phase 1 spans blocks 1–99. Seeding advances to phase 2 at block 100.
 PHASE_ORIGIN_BLOCKS=1
-PHASE_ORIGIN_PHASE_BLOCKS=33
+PHASE_ORIGIN_PHASE_BLOCKS=99
 PHASE_TARGET_SECONDS=300
 PHASE_ADJUST_THRESHOLD=1e17
 PHASE_SYNC_OBSERVATION_LIMIT=10
@@ -49,9 +47,7 @@ TOKEN_SYMBOL_LENGTH=6
 # export.py copies to export/airdrop/anvil31337_dev.json). DeployLocal asserts they agree, because
 # a mismatched root makes every claim revert InvalidProof while the chain still looks healthy.
 #
-# `core/script/network/anvil31337_dev/core.params` carries 0x05e37b…, but no snapshot with that root
-# exists in any repo; it cannot seed this chain. The value below is the fixture's actual root, which
-# is also the root in the frontend's committed public/airdrop snapshot.
+# Core and the frontend use the same genesis snapshot as this fixture.
 GENESIS_AIRDROP_MERKLE_ROOT=0x046a5d5357fd4da6986a88fb1e2baf3603375d2099ce9f46b9d6fbe333c6c404
 # The genesis claim start is an absolute protocol phase, not a delay. Genesis claims open in round 2
 # (script/local.sh mines the intervening blocks before `make seed` runs). Must be >= the current

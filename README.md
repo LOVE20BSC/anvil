@@ -42,7 +42,7 @@
 | 9 | 写入初始数据 | `make seed` | 补充 ETH、铸造空投和成员身份 NFT、质押流动性并取得治理权。见[初始链上状态](#6-初始链上状态) |
 | 10 | 导出 | `make export` | 重新检查 nonce 顺序后，为所选端口导出部署 JSON、ABI 和快照 |
 | 11 | 验证 | `make verify` | 执行链上 `cast` 断言，并将运行时字节码 Keccak-256 指纹写入本地忽略文件 `$EXPORT_DIR/VERIFIED.md`；失败时返回非零状态 |
-| 12 | 定时挖矿 | `anvil_setIntervalMining 9` | 将链切换到 `--block-time 9`，供前端和阶段时钟使用 |
+| 12 | 定时挖矿 | `anvil_setIntervalMining 3` | 将链切换到 `--block-time 3`，供前端和阶段时钟使用 |
 
 bootstrap 期间 Anvil 使用 **automine**（一笔交易对应一个区块），只在最后开启定时挖矿。这样两次全新部署会产生逐字节相同的导出文件，地址和区块高度都一致，同时不会改变完成后的链对前端的运行方式。
 
@@ -101,9 +101,9 @@ Python 回归测试核对 `export/` 中的合约和[链接库](#7-链接库)地�
 
 不要手工修改导出文件中的地址。应在隔离的全新链上重新部署并生成地址簿。`make verify` 每次都把本次链上观测写入所选 `$EXPORT_DIR/VERIFIED.md`，该运行报告留在本地。
 
-`siblings.lock` 固定已接受的 Core、Action 和 Group Chat 提交，以及未变更的 Libs、DEX、Periphery 和 Tools 提交。设置 `PINNED=1` 时，会从这些干净的源码快照构建并部署。
+`siblings.lock` 固定 Core、Action、Group Chat、Libs、DEX、Periphery 和 Tools 的提交。设置 `PINNED=1` 时，会从这些干净的源码快照构建并部署。
 
-**全新链上的地址和区块高度具有确定性。** Bootstrap 使用 automine 和 `--slow`，确保每笔交易恰好占用一个区块，区块编号从 1 开始。两次运行 `make stop && make clean && make bootstrap` 会产生逐字节相同的 `export/deployments/anvil31337_dev.json`（可用 `sha256sum` 验证）。部署完成后链恢复为每 9 秒出一个区块，只有 *bootstrap 后*的活动会改变区块高度。
+**全新链上的地址和区块高度具有确定性。** Bootstrap 使用 automine 和 `--slow`，确保每笔交易恰好占用一个区块，区块编号从 1 开始。两次运行 `make stop && make clean && make bootstrap` 会产生逐字节相同的 `export/deployments/anvil31337_dev.json`（可用 `sha256sum` 验证）。部署完成后链恢复为每 3 秒出一个区块，只有 *bootstrap 后*的活动会改变区块高度。
 
 部署者从 CREATE nonce 0 开始。这里有意不提供“起始 nonce”参数：非零起点属于错误，不是可选配置（见 `params/anvil31337_dev/accounts.params`）。本仓库**不会重新编译** `UniswapV2Factory` / `Router02` / `Pair` 创建字节码，而是读取已发布的 dex 产物，并将其哈希与 `dex/script/deploy/DeployUniswapV2.s.sol` 中的常量（`PAIR_INIT_CODE_HASH`、`FACTORY_CREATION_HASH`、`ROUTER_CREATION_HASH`）核对，因为 Pair 的 init-code 哈希嵌入在 Router 中。`WETH9Configurable` 则由本仓库从 `dex/script/WETH9Configurable.sol` 编译并部署。
 
@@ -154,7 +154,7 @@ jq '.provenance.repos' export/deployments/anvil31337_dev.json
 | 项目 | 默认部署结果 |
 |---|---|
 | ETH | 五个初始账户各保留至少 100 ETH。账户 #0 在质押前另预留 100 ETH 用于包装、0.5 ETH 支付手续费 |
-| 空投 | 第 2 阶段首块（区块 34）开放铸造。账户 #0 至 #4 各铸造 1 亿枚，#5 至 #9 尚可铸造，分发器剩余 5 亿枚 |
+| 空投 | 第 2 阶段首块（区块 100）开放铸造。账户 #0 至 #4 各铸造 1 亿枚，#5 至 #9 尚可铸造，分发器剩余 5 亿枚 |
 | MemberNFT | 账户 #0 依次铸造身份 #1 至 #5。首次铸造销毁 900 枚，后续按未铸造供应量重新计算 |
 | 流动性 | 账户 #0 投入 200,000 枚社区代币和 100 WETH，质押 4472.135954999579391818 枚 LP |
 | 治理权 | 身份 #1 承诺等待一个阶段，治理权等于其流动性质押份额，可立即推举提案和投票 |
@@ -313,7 +313,7 @@ make bootstrap
 make preflight && make fixture && make build && make anvil && make fresh
 make multicall3 && make libraries && make deploy && make seed
 make export && make verify
-# 然后执行：cast rpc anvil_setIntervalMining 9 --rpc-url http://127.0.0.1:8545
+# 然后执行：cast rpc anvil_setIntervalMining 3 --rpc-url http://127.0.0.1:8545
 
 # 在 8545 旁启动第二条链，独立输出位于 .anvil/8556/
 make bootstrap PORT=8556
@@ -347,7 +347,7 @@ sha256sum /tmp/anvil-1.json export/deployments/anvil31337_dev.json   # 两个摘
 2. **旧导出需要重新部署，才能提供创世快照 URI。** URI 现在是构造参数，已有 URI 为空的合约不能更新。匹配的前端内置快照仍可使用。新导出也包含供前端同步使用的公开 `coreParams`。
 3. **地址确定性只适用于全新链。** 主合约按 Anvil 账户 #0 的部署顺序创建。GroupMemberRelation 由 GroupJoin 创建，两者的部署区块相同。`make bootstrap` 会断言链全新（区块 0、nonce 0、没有 Multicall3），并拒绝复用链，因此干净部署可以复现。手动在已使用的链上重新运行 `make deploy` 会产生新地址，`export.py` 会拒绝导出此类部署，前端也只通过 `pnpm sync:anvil` 消费导出。
 4. **每次部署的 `make seed` 只能运行一次。** 在同一部署上运行两次，会因“夹具条目不可铸造”（首次运行已消耗份额）或 MemberNFT 名称重复而回滚。需要新初始数据时，重新运行 `make deploy && make seed` 部署一套新合约。
-5. **阶段时长按区块计算。** Core 治理轮编号与阶段编号相同。初始 `PHASE_ORIGIN_PHASE_BLOCKS=33`、每 9 秒出一块时，每阶段 297 秒，目标为 300 秒。校准可改变后续阶段长度，实际边界以链上记录为准。链停止出块时阶段也停止推进。[Phase 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md)
+5. **阶段时长按区块计算。** Core 治理轮编号与阶段编号相同。初始 `PHASE_ORIGIN_PHASE_BLOCKS=99`、每 3 秒出一块时，每阶段 297 秒，目标为 300 秒。校准可改变后续阶段长度，实际边界以链上记录为准。链停止出块时阶段也停止推进。[Phase 规格](https://github.com/LOVE20BSC/core/blob/main/docs/specs/03-phase.md)
 6. **没有 BSC 配置。** 本仓库目前只有 `anvil31337_dev`；兄弟仓库也没有 BSC 部署参数（`compatibility/` 只有 fork 配置）。
 7. **必须先构建 dex。** 上游将 `dex/build/` 加入 gitignore；本仓库不会代为构建，因为这样会写入 `dex/`。
 
