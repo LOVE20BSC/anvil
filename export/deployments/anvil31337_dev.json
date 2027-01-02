@@ -270,7 +270,7 @@
     "MEMBER_MULTIPLIER": "10",
     "PHASE_ADJUST_THRESHOLD": "100000000000000000",
     "PHASE_ORIGIN_BLOCKS": "1",
-    "PHASE_ORIGIN_PHASE_BLOCKS": "33",
+    "PHASE_ORIGIN_PHASE_BLOCKS": "99",
     "PHASE_SYNC_OBSERVATION_LIMIT": "10",
     "PHASE_TARGET_SECONDS": "300",
     "PROMISED_WAITING_PHASES_MAX": "100",
@@ -297,7 +297,7 @@
   "network": "anvil31337_dev",
   "params": {
     "phaseOriginBlocks": 1,
-    "phaseOriginPhaseBlocks": 33,
+    "phaseOriginPhaseBlocks": 99,
     "phaseTargetSeconds": 300,
     "seedAccountCount": 10,
     "seedMemberCount": 5,
@@ -348,23 +348,23 @@
     },
     "repos": {
       "action": {
-        "commit": "9632bd19b372d3bfa47ead0b801d5b0902e2b68d",
+        "commit": "a13620b6baf7422d629fc5af808f0a8bf5fa3c6d",
         "kind": "commit"
       },
       "anvil": {
-        "commit": "059cb737ae1eafe7d719c660af683a252e13eece",
+        "commit": "f22f3af5d5646fce67cebec27623c2b0ce7c9ca9",
         "kind": "commit"
       },
       "core": {
-        "commit": "8f7c9bc311379f72a91855b247e764b19b44bd64",
+        "commit": "249d64bfdaee0e057c6eddf9c1d66648c2e3b041",
         "kind": "commit"
       },
       "dex": {
-        "commit": "0c6ce776018afa4c517aee619604ff9c302795ad",
+        "commit": "8ff8fe91ff782a07ca3dd7653cdc6eb1ab4171a5",
         "kind": "commit"
       },
       "group-chat": {
-        "commit": "3932946ae22f2e8849bd13ce6a196769d21c0896",
+        "commit": "2db80cf3229668f0b5b9b4331b05f2fbb10ac0ab",
         "kind": "commit"
       },
       "libs": {
@@ -372,11 +372,11 @@
         "kind": "commit"
       },
       "periphery": {
-        "commit": "f4520e91597e3f346aa396597d88e61aa61bf483",
+        "commit": "c0dd8a273e12453f8b0a8bf5c95bcd1005a3828e",
         "kind": "commit"
       },
       "tools": {
-        "commit": "6652b274727652c6dceb085059feb47782efd431",
+        "commit": "492aebb7afad583ccb0b1680630a5c6edc43015e",
         "kind": "commit"
       }
     },
